@@ -4,6 +4,7 @@
 Each edition has its own look; all editions share one ultra-light rendering engine.
 
 ### ⬇ Download: https://mahmoud70004-debug.github.io/Minecraft-java-shaders-studio/
+Direct file: [Harvex-Pure-latest-mc1.20.4.zip](https://github.com/mahmoud70004-debug/Minecraft-java-shaders-studio/raw/arena/656f1b39-minecraft-java-shaders-studio/docs/download/Harvex-Pure-latest-mc1.20.4.zip)
 
 | Edition | Status | Look |
 |---|---|---|

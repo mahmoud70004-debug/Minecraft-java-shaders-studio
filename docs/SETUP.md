@@ -4,8 +4,11 @@ Reference phone: MediaTek **Helio G99** / **Mali-G57 MC2**. Follow the steps in 
 
 ## 1. Download
 
-Direct link (always the newest build):
+Download page (GitHub Pages, always the newest build):
 **https://mahmoud70004-debug.github.io/Minecraft-java-shaders-studio/**
+
+Direct file link (works right now, no page needed):
+https://github.com/mahmoud70004-debug/Minecraft-java-shaders-studio/raw/arena/656f1b39-minecraft-java-shaders-studio/docs/download/Harvex-Pure-latest-mc1.20.4.zip
 
 Do **not** unzip the file. Put the `.zip` as it is into the `shaderpacks` folder.
 

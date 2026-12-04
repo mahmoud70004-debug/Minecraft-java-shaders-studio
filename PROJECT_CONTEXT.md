@@ -74,7 +74,13 @@ git add -A && git commit -m "..." && git push
 - **GitHub Pages** serves the `/docs` folder of the working branch:
   `https://mahmoud70004-debug.github.io/Minecraft-java-shaders-studio/`
   Latest file: `.../download/Harvex-Pure-latest-mc1.20.4.zip`.
-  If the work moves to `main`, change the Pages source in repo Settings → Pages (or `gh api`).
+  If the work moves to `main`, change the Pages source in repo Settings → Pages.
+- **Pages must be switched on once by the owner** (the agent token gets HTTP 403 on the Pages API):
+  Settings → Pages → Build and deployment → Source "Deploy from a branch" →
+  branch `arena/656f1b39-minecraft-java-shaders-studio`, folder `/docs` → Save.
+- Direct file link that works without Pages:
+  https://github.com/mahmoud70004-debug/Minecraft-java-shaders-studio/raw/arena/656f1b39-minecraft-java-shaders-studio/docs/download/Harvex-Pure-latest-mc1.20.4.zip
+- GitHub Releases cannot be used from the agent sandbox (uploads.github.com is blocked).
 - Code rules: `#version 120` compatibility GLSL; no `textureGather`, `texelFetch`, `layout()`, `#extension`,
   compute, SSBO. Validate every profile before publishing.
 
