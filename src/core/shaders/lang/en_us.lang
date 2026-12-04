@@ -1,0 +1,62 @@
+# OptiShade — English labels. (c) 2026 Pottsfield Studio. All rights reserved.
+
+profile=Profile
+profile.comment=LITE: no shadow pass, maximum FPS. BALANCED: recommended for phones. CINEMATIC: high-end look.
+profile.LITE=§aLite
+profile.BALANCED=§eBalanced
+profile.CINEMATIC=§6Cinematic
+
+screen.LIGHTING=Lighting
+screen.SHADOWS_SCREEN=Shadows
+screen.ATMOSPHERE=Sky & Atmosphere
+screen.NATURE=Nature
+screen.WATER=Water
+screen.CAMERA=Camera
+screen.DEBUG=Debug
+
+option.SUN_STRENGTH=Sunlight Strength
+option.AMBIENT_STRENGTH=Skylight Strength
+option.TORCH_STRENGTH=Torch Light Strength
+option.EMISSIVE_STRENGTH=Glowing Blocks
+option.MIN_LIGHT=Cave Minimum Light
+option.MIN_LIGHT.comment=Raise if caves are too dark to play.
+
+option.SHADOWS=Shadows
+option.SHADOWS.comment=Realtime sun & moon shadows. Turning this OFF removes the entire shadow pass = the biggest FPS gain on phones.
+option.shadowMapResolution=Shadow Resolution
+option.shadowDistance=Shadow Distance
+option.shadowDistance.comment=Only chunks inside this distance are drawn into the shadow map (big CPU saving on phones).
+option.SHADOW_FILTER=Shadow Softness
+value.SHADOW_FILTER.1=Fast (1 tap)
+value.SHADOW_FILTER.2=Soft (4 taps)
+option.SHADOW_DISTORT=Shadow Detail Focus
+option.SHADOW_DISTORT.comment=Higher = sharper shadows near you, blurrier far away.
+option.sunPathRotation=Sun Path Angle
+option.sunPathRotation.comment=-30 matches a real sun path at ~30 degrees latitude.
+
+option.GODRAYS=Sun Shafts
+option.GODRAYS.comment=Light shafts through trees, clouds and terrain. Rendered at quarter resolution.
+option.GODRAYS_SAMPLES=Sun Shaft Quality
+option.GODRAYS_STRENGTH=Sun Shaft Strength
+option.FOG_DENSITY=Atmospheric Haze
+option.BORDER_FOG=Border Fog
+option.SUN_SIZE=Sun Size
+option.STAR_BRIGHTNESS=Star Brightness
+
+option.WAVING_PLANTS=Waving Plants
+option.WAVING_LEAVES=Waving Leaves
+
+option.WATER_WAVES=Water Waves & Reflections
+option.WATER_WAVES.comment=Per-pixel wave normals. OFF = flat water (cheaper).
+option.WATER_OPACITY=Water Opacity
+option.WAVE_STRENGTH=Wave Strength
+
+option.EXPOSURE=Exposure
+option.SATURATION=Saturation
+option.VIGNETTE=Vignette
+option.VIGNETTE_STRENGTH=Vignette Strength
+
+option.DEBUG_VIEW=Debug View
+value.DEBUG_VIEW.0=Off
+value.DEBUG_VIEW.1=Sun shaft mask
+value.DEBUG_VIEW.2=Lighting only

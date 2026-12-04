@@ -1,0 +1,6 @@
+#version 120
+// OptiShade (c) 2026 Pottsfield Studio. All rights reserved.
+#define VSH
+#define TERRAIN
+#define TRANSLUCENT
+#include "/programs/forward.glsl"

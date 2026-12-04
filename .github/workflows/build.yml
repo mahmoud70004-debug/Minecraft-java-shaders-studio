@@ -1,0 +1,20 @@
+name: Build & validate shader packs
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install glslang
+        run: sudo apt-get update && sudo apt-get install -y glslang-tools
+      - name: Build + compile-check every program under every profile
+        run: python3 tools/build.py --validate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: optishade-packs
+          path: dist/*.zip
+          retention-days: 14

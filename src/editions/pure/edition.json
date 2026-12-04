@@ -1,0 +1,8 @@
+{
+  "id": "pure",
+  "name": "OptiShade Pure",
+  "version": "0.1.0",
+  "minecraft": "1.20.4",
+  "loader": "Iris 1.7.2 + Sodium 0.5.8 (Fabric)",
+  "description": "Flagship edition: physically-motivated lighting and atmosphere at mobile-class cost."
+}
