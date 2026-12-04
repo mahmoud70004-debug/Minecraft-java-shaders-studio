@@ -2,7 +2,7 @@
 # Rule: short, simple English only.
 
 profile=Profile
-profile.comment=Lite: fastest, no shadows. Balanced: shadows + sun rays, made for phones. Cinematic: best look, slower.
+profile.comment=Lite: fastest, no shadows. Balanced: shadows + light beams, made for phones. Cinematic: best look, slower.
 profile.LITE=§aLite
 profile.BALANCED=§eBalanced
 profile.CINEMATIC=§6Cinematic
@@ -35,7 +35,7 @@ value.SHADOW_FILTER.2=Soft
 option.SHADOW_DISTORT=Shadow Focus
 option.SHADOW_DISTORT.comment=Higher makes near shadows sharper and far shadows softer.
 option.PLANT_SHADOWS=Grass Shadows
-option.PLANT_SHADOWS.comment=Grass and flowers cast shadows. Costs FPS and can look noisy.
+option.PLANT_SHADOWS.comment=Grass and flowers cast shadows. Small FPS cost.
 
 option.GODRAYS=Sun Rays
 option.GODRAYS.comment=Light rays around the sun when it is behind trees or hills. Fast.
@@ -46,6 +46,8 @@ option.VOLUMETRIC_LIGHT.comment=Real beams of light in the air, made by the shad
 option.VL_SAMPLES=Light Beam Quality
 option.VL_STRENGTH=Light Beam Strength
 option.FOG_DENSITY=Haze
+option.NIGHT_FOG=Night Mist
+option.NIGHT_FOG.comment=Soft blue fog at night. Free.
 option.BORDER_FOG=Border Fog
 option.SUN_SIZE=Sun Size
 option.STAR_BRIGHTNESS=Star Brightness

@@ -31,8 +31,9 @@ NIGHT_FLOOR = np.array([0.0010, 0.0018, 0.0042])
 MIE_G = 0.80
 SKY_GAIN = 2.0                                # compensates single-scatter energy loss
 MULTI_SCATTER = 0.55
-AMBIENT_GAIN = 1.7
-AMBIENT_DESAT = 0.50
+AMBIENT_GAIN = 1.25
+AMBIENT_DESAT = 0.40
+MIE_SKY = 0.55
 
 
 def sat(x):
@@ -75,7 +76,7 @@ def scatter(d, L, E):
     # atmosphere (shorter light path) -> keeps the twilight zenith blue instead of brown
     tl = np.exp(-TAU_E * (airmass(np.array(L[1])) * (0.55 - 0.35 * sat(mu)))[..., None])
     ext = 1.0 - np.exp(-tau_v)
-    sc = (TAU_R * phase_r(c)[..., None] + TAU_M * phase_m(c)[..., None]) / TAU_T
+    sc = (TAU_R * phase_r(c)[..., None] + TAU_M * MIE_SKY * phase_m(c)[..., None]) / TAU_T
     ms = TAU_R / TAU_T * MULTI_SCATTER * 0.0795775                 # isotropic multiple scattering
     vis = light_visibility(np.array(L[1]))
     return E * vis * tl * (sc + ms) * ext * SKY_GAIN
@@ -144,19 +145,18 @@ ACES_OUT = np.array([[1.60475, -0.53108, -0.07367],
 GRADE_TINT = np.array([1.04, 1.00, 0.95])
 GRADE_SATURATION = 1.06
 GRADE_CONTRAST = 1.03
-GRADE_LIFT = 0.025
+GRADE_LIFT = 0.012
 SUN_TINT = np.array([1.00, 0.91, 0.76])
 
 
 def tonemap(c):
-    """lib/tonemap.glsl display(): ACES fit -> saturation -> sRGB -> contrast -> lift"""
-    c = (c * GRADE_TINT) @ ACES_IN.T
-    a = c * (c + 0.0245786) - 0.000090537
-    b = c * (0.983729 * c + 0.4329510) + 0.238081
-    c = sat((a / b) @ ACES_OUT.T)
+    """lib/tonemap.glsl display(): per-channel ACES fit -> saturation -> sqrt sRGB -> contrast -> lift"""
+    c = c * GRADE_TINT * 0.5
+    c = sat(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14))
     l = luma(c)[..., None]
     c = np.maximum(l + (c - l) * GRADE_SATURATION, 0.0)
-    c = 1.055 * np.power(c, 1 / 2.4) - 0.055
+    s_ = np.sqrt(c)
+    c = s_ + 0.13 * s_ * (1 - s_)
     c = 0.5 + (c - 0.5) * GRADE_CONTRAST
     return sat(c * (1 - GRADE_LIFT) + GRADE_LIFT)
 
@@ -182,14 +182,14 @@ def render_column(sun_elev_deg, w=220, h=260):
     # sun disc
     c = d @ sun_dir
     disc = smoothstep(0.99985, 0.99992, c)[..., None]
-    col = col + disc * SUN_ILLUM * sun_transmittance(np.array(sun_dir[1])) * 40.0 * light_visibility(np.array(sun_dir[1]))
+    col = col + disc * SUN_ILLUM * sun_transmittance(np.array(sun_dir[1])) * 5.0 * light_visibility(np.array(sun_dir[1]))
     direct, amb = light_colors(sun_dir)
     exp_ = exposure(direct, amb)
     # grass swatch: albedo, top face (N=up), lit and in shadow
     alb = np.array([0.11, 0.20, 0.05])
     L = sun_dir if sun_dir[1] > -0.05 else -sun_dir
     ndl = max(L[1], 0.0)
-    bounce = direct * 0.25 * 0.2
+    bounce = direct * 0.12 * 0.2
     lit = alb * (amb + bounce + direct * ndl)
     shd = alb * (amb + bounce)
     stone = np.array([0.30, 0.30, 0.30])

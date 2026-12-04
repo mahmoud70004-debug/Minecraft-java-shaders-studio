@@ -17,6 +17,7 @@ float computeFog(vec3 playerPos, Frame f, float borderFog, out vec3 fogAdd) {
 
     float altitude = playerPos.y + cameraPosition.y;
     float density  = FOG_DENSITY * mix(0.0016, 0.0070, rainStrength) * exp2(-max(altitude - 64.0, 0.0) * 0.012);
+    density *= 1.0 + NIGHT_FOG * f.night * 6.0 + NIGHT_FOG * (1.0 - hxDay) * 1.5;  // blue night mist
     float fogAmt = 1.0 - exp2(-dist * density * 1.442695);
 #ifdef BORDER_FOG
     fogAmt = max(fogAmt, smoothstep(far * 0.70, far, dist) * borderFog);

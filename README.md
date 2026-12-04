@@ -8,7 +8,7 @@ Direct file: [Harvex-Pure-latest-mc1.20.4.zip](https://github.com/mahmoud70004-d
 
 | Edition | Status | Look |
 |---|---|---|
-| **Harvex Pure** | v0.3.0 — test build | Golden realism: warm sun, glowing leaves, soft shadows, deep blue moonlit nights |
+| **Harvex Pure** | v0.4.0 — test build | Golden realism: warm sun, glowing leaves, soft shadows, deep blue moonlit nights |
 
 **Target:** Minecraft **1.20.4** · Fabric · **Iris 1.7.2** + **Sodium 0.5.8**
 **Reference device:** MediaTek Helio G99 (Mali-G57 MC2), Mojo Launcher on Android, renderer LTW.
@@ -28,7 +28,7 @@ PROJECT_CONTEXT.md       full project context + change log (read this first in a
 ## Build
 
 ```bash
-python3 tools/build.py                       # -> dist/Harvex-Pure-v0.3.0-mc1.20.4.zip
+python3 tools/build.py                       # -> dist/Harvex-Pure-v0.4.0-mc1.20.4.zip
 python3 tools/build.py --validate            # + compile-check every program (needs glslang-tools)
 python3 tools/build.py --validate --publish  # + copy to docs/download/ and rebuild the download page
 ```

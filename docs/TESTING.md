@@ -49,7 +49,7 @@ Read FPS after standing still for **15 seconds**, in case A:
 ## 4. Report template (copy and send)
 
 ```
-Build: Harvex Pure v0.3.0
+Build: Harvex Pure v0.4.0
 Renderer: LTW / Zink
 Resolution scale: __%   Render distance: __
 FPS — OFF: __ | Lite: __ | Balanced: __ | Cinematic: __

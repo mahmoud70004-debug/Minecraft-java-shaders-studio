@@ -53,7 +53,7 @@ void main() {
             sum += step(0.99999, texture2D(depthtex1, p).r) * inside.x * inside.y;
         }
         vec2 d = delta * vec2(viewWidth / viewHeight, 1.0);
-        rays = sum / float(GODRAYS_SAMPLES) * exp(-dot(d, d) * 1.5) * lightScreen.z;
+        rays = sum / float(GODRAYS_SAMPLES) * exp(-dot(d, d) * 0.9) * lightScreen.z;
     }
 #endif
 
@@ -67,12 +67,14 @@ void main() {
         vec3 endP = gbufferModelViewInverse[3].xyz + rel * (len / max(dist, 1e-4));
         vec3 shadowEnd = (shadowProjection * (shadowModelView * vec4(endP, 1.0))).xyz;
         // shadow space is affine in world space: march linearly between the two endpoints
+        // samples are packed towards the camera (t^2): near beams are what the eye notices
         float lit = 0.0;
         for (int i = 0; i < VL_SAMPLES; i++) {
-            vec3 s = mix(shadowStart, shadowEnd, (float(i) + jitter) / float(VL_SAMPLES));
-            lit += shadow2D(shadowtex0, vec3(distortShadow(s.xy), s.z) * 0.5 + 0.5).x;
+            float t = (float(i) + jitter) / float(VL_SAMPLES);
+            vec3 s = mix(shadowStart, shadowEnd, t * t);
+            lit += shadow2D(shadowtex0, vec3(distortShadow(s.xy), s.z) * 0.5 + 0.5).x * t;
         }
-        vl = lit / float(VL_SAMPLES) * (1.0 - exp(-len * 0.025));
+        vl = lit * (2.0 / float(VL_SAMPLES)) * (1.0 - exp(-len * 0.03));
         if (isEyeInWater == 1) vl *= 0.3;
     }
 #endif

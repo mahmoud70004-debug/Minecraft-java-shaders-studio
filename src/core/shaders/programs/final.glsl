@@ -53,8 +53,10 @@ void main() {
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
     float clearSky = 1.0 - rainStrength;
     vec3 soft = vec3(1.0) - exp(-f.direct * 0.45);          // display-space light colour
-    godColor = soft * (GODRAYS_STRENGTH * 0.55 * clearSky);
-    vlColor  = soft * (VL_STRENGTH * 0.40 * clearSky * eyeSky);
+    float lowSun = 1.0 - sat(abs(normalize(mat3(gbufferModelViewInverse) * shadowLightPosition).y) * 1.6);
+    godColor = soft * (GODRAYS_STRENGTH * 0.45 * clearSky);
+    // beams are denser when the light is low (longer path through hazy air) and at night (moon beams)
+    vlColor  = soft * (VL_STRENGTH * (0.45 + 0.55 * lowSun) * mix(1.6, 1.0, hxDay) * clearSky * (0.35 + 0.65 * eyeSky));
 
     // ---- sun glare: how much of the sun disc area is not covered by terrain (9 taps, once per vertex)
     vec4 c = gbufferProjection * vec4(shadowLightPosition, 1.0);
@@ -115,8 +117,8 @@ void main() {
             + texture2D(colortex0, texcoord - o1, 3.5).rgb) * 0.25
            +  texture2D(colortex0, texcoord, 5.5).rgb * 0.30
            +  texture2D(colortex0, texcoord, 7.0).rgb * 0.20;
-    g *= g;                                                  // only bright areas glow
-    c = screen(c, g * (0.55 * BLOOM_STRENGTH));
+    g = sat((g - 0.35) * 1.54); g *= g;                      // only real highlights glow
+    c = screen(c, g * (0.35 * BLOOM_STRENGTH));
 #endif
 
     vec3 V = normalize(viewVec);
@@ -126,17 +128,17 @@ void main() {
 #if defined GODRAYS || defined VL_ENABLED
     vec2 rv = texture2D(colortex1, min(texcoord * 0.5, vec2(0.5) - px)).rg;
   #ifdef GODRAYS
-    c = screen(c, godColor * (rv.r * (0.10 + 1.4 * k8)));
+    c = screen(c, godColor * (rv.r * (0.12 + 0.8 * k8)));
   #endif
   #ifdef VL_ENABLED
-    c = screen(c, vlColor * (rv.g * (0.10 + 0.6 * k4 + 2.0 * k8 * k8)));
+    c = screen(c, vlColor * (rv.g * (0.06 + 0.45 * k4 + 1.1 * k8)));
   #endif
 #endif
 
     // sun glare (all profiles): soft halo + wide haze, only where the sun is really visible
     vec2 d = (texcoord - frameData.xy) * vec2(viewWidth / viewHeight, 1.0);
     float d2 = dot(d, d);
-    c = screen(c, glareColor * (exp2(-d2 * 60.0) * 0.55 + exp2(-d2 * 6.0) * 0.18));
+    c = screen(c, glareColor * (exp2(-d2 * 90.0) * 0.22 + exp2(-d2 * 8.0) * 0.07));
 
 #if DEBUG_VIEW == 1 && defined GODRAYS
     c = vec3(rv.r);

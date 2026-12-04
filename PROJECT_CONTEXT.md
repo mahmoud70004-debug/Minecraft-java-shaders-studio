@@ -57,8 +57,8 @@ How each look is produced cheaply: see `docs/ARCHITECTURE.md` §4.
 | Profile | Shadows | Grass shadows | Sun rays | Light beams | Glow | DOF | Shadow map / dist |
 |---|---|---|---|---|---|---|---|
 | LITE | off | off | off (glare only) | off | off | off | — |
-| BALANCED (default) | on | off | on (5) | off | on | off | 1024 / 32 |
-| CINEMATIC | on (soft) | on | on (8) | on (6) | on | on | 1536 / 64 |
+| BALANCED (default) | on | on | off | on (4) | on | off | 1024 / 32 |
+| CINEMATIC | on | on | on (6) | on (6) | on | on | 1536 / 48 |
 
 - Block ids (`block.properties`): 10001 small plants · 10002 leaves/vines · 10003/10004 tall plant lower/upper ·
   10010 water · 10020 light emitters (masked glow) · 10021 lava.
@@ -91,6 +91,25 @@ git add -A && git commit -m "..." && git push
   compute, SSBO. Validate every profile before publishing.
 
 ## 6. Change log
+
+### v0.4.0 — 2026-12-04 — clearer shadows, cinematic sun & moon, real beams
+Owner feedback on v0.3.0 (one Cinematic screenshot, F3 open): pack loads fine (**custom uniforms work in Iris
+1.7.2 + LTW**). FPS Cinematic 10 → 15-16, Balanced 18 → 20. F3 showed **Display 2060×972, GPU 100 %**
+(GPU-bound, launcher resolution scale ~100 %), render distance 9, 91 chunks in the shadow pass (Cinematic).
+Problems: sun still too bright / blown; shadows on grass faint at noon in all modes (sharper near sunset);
+moon too bright; wants more night fog, real-looking light rays, sharper shadows with the right darkness, more FPS.
+The owner will send short feedback (not full FPS tables) from now on.
+- Shadows: AMBIENT_GAIN 1.7 → 1.25, DESAT 0.50 → 0.40, bounce 0.25 → 0.12, AO 70 % → 85 %, Pure lift 0.025 → 0.012.
+  Grass shadows on by default (Balanced + Cinematic). Cinematic uses the sharp 1-tap filter, distance 64 → 48.
+- Sun: sky aureole ×0.55 (`MIE_SKY`), disc ×12 → ×5, glare 0.55/0.18 → 0.22/0.07, bloom only above 0.35 (×0.35),
+  sun-ray near-sun boost 1.4 → 0.8 (rays reach farther instead).
+- Moon: texture 1.25 → 0.80, halo core 0.30 → 0.10 with a wider soft ring.
+- Night mist: `NIGHT_FOG` option, fog density up to ~7× at night.
+- Light beams: now in **Balanced** (4 samples) instead of screen-space rays (same cost, works in every direction,
+  real tree/wall shadows); samples packed near the camera (t²); stronger at low sun and at night.
+- FPS: tonemap is now per-channel ACES fit + sqrt sRGB (~half the ALU, no pow); water reflections use per-vertex
+  horizon/zenith colours instead of the full sky model per pixel.
+- Docs: SETUP explains that resolution scale (55 %) is the biggest FPS lever (GPU 100 % at 2060×972).
 
 ### v0.3.0 — 2026-12-04 — "mobile-first" rewrite (after first phone test)
 Owner feedback on v0.2.0 (screenshots on the G99): lighting good; shadows only seen in Cinematic; Cinematic
@@ -139,9 +158,9 @@ Owner feedback on v0.2.0 (screenshots on the G99): lighting good; shadows only s
 
 ## 7. Status and next steps
 
-- v0.2.0 was tested once on the phone (see v0.3.0 notes). **v0.3.0 is not yet tested.** Next: owner sends FPS for
-  OFF / Lite / Balanced / Cinematic, a Balanced screenshot with Debug View 5, and `latest.log` if the pack fails.
-- Biggest new risk: custom uniform expressions (only checked by reading the OptiFine/Iris docs, not in-game).
+- v0.3.0 tested on the phone (see v0.4.0 notes). **v0.4.0 is not yet tested.** Owner sends short feedback + a screenshot.
+- Custom uniforms are confirmed working in-game (v0.3.0 loaded on Iris 1.7.2 + LTW).
+- The device is GPU-bound at full resolution: always remind about launcher resolution scale.
 - Known risks: LTW has incomplete GL 3.2 on GLES 3.0; Iris entity-model glitches reported on some phones
   (MojoLauncher issue #72). Shader has no explicit precision qualifiers (MobileGlues may need them).
 - Next ideas after testing: tune VL/bloom strength from screenshots; cheap screen-space water reflections;

@@ -39,6 +39,8 @@ varying vec3 sunDirV;
 varying vec3 lightDirV;
 varying vec3 directCol;
 varying vec4 waterData;   // x: is water  y: sky light  z: fog amount  w: exposure
+varying vec3 skyHorV;     // exposed sky colours for reflections (per vertex)
+varying vec3 skyZenV;
 #endif
 
 // =========================================================================== VERTEX
@@ -70,7 +72,7 @@ void main() {
 
 #ifdef TERRAIN
     ao = col.a;         // separateAo=true puts vanilla AO in vertex alpha
-    ao = ao * 0.7 + 0.3; // vanilla AO is very strong; keep 70 % of it
+    ao = ao * 0.85 + 0.15; // keep 85 % of vanilla AO (contact shadows)
     col.a = 1.0;
     int id = int(mc_Entity.x + 0.5);
     if (id >= 10001 && id <= 10004) foliage = 1.0;
@@ -100,7 +102,7 @@ void main() {
 
     float sky2 = skyLM * skyLM;
     vec3 amb = f.ambient * sky2 * (0.75 + 0.25 * N.y);
-    amb += f.direct * (sky2 * 0.25 * (0.6 - 0.4 * N.y));      // warm bounce light from the sunlit ground
+    amb += f.direct * (sky2 * 0.12 * (0.6 - 0.4 * N.y));      // warm bounce light from the sunlit ground
     amb += f.torch * torchCurve(lm.x);
     amb += vec3(MIN_LIGHT + 0.25 * nightVision) * f.exposure;
     float skyGate = smoothstep(0.05, 0.35, skyLM);
@@ -136,6 +138,10 @@ void main() {
     lightDirV = f.lightDir;
     directCol = f.direct;
     waterData.yzw = vec3(skyLM, fogAmt, f.exposure);
+    vec3 hd = normalize(vec3(playerPos.x, 0.0, playerPos.z) + vec3(1e-4));
+    vec3 ex = GRADE_TINT * f.exposure;
+    skyHorV = nightShift(horizonRadiance(hd, f.sunDir), f.night) * ex;
+    skyZenV = nightShift(zenithRadiance(f.sunDir), f.night) * ex;
 #endif
 }
 #endif
@@ -150,8 +156,6 @@ uniform vec4 entityColor;
 #include "/lib/shadows.glsl"
 #include "/lib/tonemap.glsl"
 #ifdef TRANSLUCENT
-#include "/lib/atmosphere.glsl"
-
 vec2 waveGrad(vec2 p, vec2 d, float k, float a, float s, float t) {
     return d * (a * k * cos(dot(d, p) * k + t * s));
 }
@@ -214,7 +218,7 @@ void main() {
         vec3 R = reflect(V, N);
         R.y = max(R.y, 0.0);
         float keep = 1.0 - waterData.z;
-        vec3 refl = skyRadiance(R, sunDirV) * (smoothstep(0.40, 0.95, waterData.y) * waterData.w * GRADE_TINT * keep);
+        vec3 refl = mix(skyHorV, skyZenV, sqrt(R.y)) * (smoothstep(0.40, 0.95, waterData.y) * keep);
         float sp = sat(dot(R, lightDirV));
         sp *= sp; sp *= sp; sp *= sp; sp *= sp; sp *= sp; sp *= sp; sp *= sp; sp *= sp; // ^256
         vec3 spec = directCol * (sp * 90.0 * shadow * keep);

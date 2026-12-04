@@ -16,7 +16,7 @@ const bool shadowHardwareFiltering = true;  // free 2x2 PCF from the GPU's compa
 const float sunPathRotation = -30.0; // fixed: the CPU sky uniforms in shaders.properties use cos(30 deg)
 #define SHADOW_FILTER 1            // [1 2]
 #define SHADOW_DISTORT 0.85        // [0.75 0.80 0.85 0.90]
-//#define PLANT_SHADOWS            // Grass and flowers cast shadows (many tiny quads: costs fill-rate, looks noisy)
+#define PLANT_SHADOWS              // Grass and flowers cast shadows
 
 // ---------------------------------------------------------------- Lighting
 #define SUN_STRENGTH 1.0           // [0.50 0.75 1.00 1.25 1.50 2.00]
@@ -27,13 +27,14 @@ const float sunPathRotation = -30.0; // fixed: the CPU sky uniforms in shaders.p
 #define FOLIAGE_GLOW 1.0           // [0.0 0.5 1.0 1.5 2.0 3.0]
 
 // ---------------------------------------------------------------- Atmosphere
-#define GODRAYS                    // Screen-space sun shafts (sky peeking through trees/windows)
+//#define GODRAYS                  // Screen-space sun shafts (sky peeking through trees/windows)
 #define GODRAYS_SAMPLES 5          // [3 4 5 6 8 12]
 #define GODRAYS_STRENGTH 1.0       // [0.25 0.50 0.75 1.00 1.25 1.50 2.00]
-//#define VOLUMETRIC_LIGHT         // Shadow-mapped light shafts in the air (needs Shadows). Quarter resolution.
-#define VL_SAMPLES 5               // [3 4 5 6 8 10]
+#define VOLUMETRIC_LIGHT           // Shadow-mapped light shafts in the air (needs Shadows). Quarter resolution.
+#define VL_SAMPLES 4               // [3 4 5 6 8 10]
 #define VL_STRENGTH 1.0            // [0.25 0.50 0.75 1.00 1.25 1.50 2.00 3.00]
 #define FOG_DENSITY 1.0            // [0.0 0.5 1.0 1.5 2.0 3.0]
+#define NIGHT_FOG 1.0              // [0.0 0.5 1.0 1.5 2.0]
 #define BORDER_FOG                 // Fades chunks into the sky at the render distance edge
 #define SUN_SIZE 1.0               // [0.5 1.0 1.5 2.0 3.0]
 #define STAR_BRIGHTNESS 1.0        // [0.0 0.5 1.0 1.5 2.0 3.0]

@@ -23,8 +23,9 @@ const vec3  NIGHT_FLOOR = vec3(0.0010, 0.0018, 0.0042);
 const float MIE_G = 0.80;
 const float MULTI_SCATTER = 0.55;
 const float SKY_GAIN = 2.0;
-const float AMBIENT_GAIN = 1.7;
-const float AMBIENT_DESAT = 0.50;
+const float AMBIENT_GAIN = 1.25;
+const float AMBIENT_DESAT = 0.40;
+const float MIE_SKY = 0.55;        // aureole strength in the visible sky (cinematic sun, less white blob)
 const vec3  RAY_FRAC = TAU_R / TAU_T;
 const vec3  MIE_FRAC = TAU_M / TAU_T;
 const vec3  MS_TERM  = RAY_FRAC * (MULTI_SCATTER * 0.0795775);
@@ -54,7 +55,7 @@ vec3 scatterSky(vec3 d, float c, float airL, float vis) {
     vec3 ext = 1.0 - exp(-TAU_T * airmass(mu));
     // looking up we see light scattered higher in the atmosphere (shorter light path)
     vec3 tl  = exp(-TAU_E * (airL * (0.55 - 0.35 * sat(mu))));
-    vec3 sc  = RAY_FRAC * phaseRayleigh(c) + MIE_FRAC * phaseMie(c);
+    vec3 sc  = RAY_FRAC * phaseRayleigh(c) + MIE_FRAC * (phaseMie(c) * MIE_SKY);
     return vis * tl * (sc + MS_TERM) * ext * SKY_GAIN;
 }
 
@@ -75,6 +76,19 @@ vec3 horizonRadiance(vec3 dir, vec3 sunDir) {
     vec3 scS = RAY_FRAC * phaseRayleigh(c) + MIE_FRAC * phaseMie(c) + MS_TERM;
     vec3 scM = RAY_FRAC * phaseRayleigh(c) + MIE_FRAC * phaseMie(-c) + MS_TERM;
     vec3 col = (hxSkySun * scS * SUN_ILLUM + hxSkyMoon * scM * (MOON_ILLUM * MOON_TINT)) * (EXT_HORIZON * SKY_GAIN)
+             + NIGHT_FLOOR;
+    return mix(col, vec3(luma(col)) * 0.55, rainStrength * 0.75);
+}
+
+// Very cheap sky for reflections: per-vertex horizon + zenith colours, mixed per pixel.
+vec3 zenithRadiance(vec3 sunDir) {
+    vec3 up = vec3(0.0, 1.0, 0.0);
+    float c = sunDir.y;
+    const vec3 extZ = vec3(0.0637, 0.1184, 0.2433);      // 1 - exp(-TAU_T * airmass(1))
+    vec3 tlS = exp(-TAU_E * (hxSky.x * 0.20));
+    vec3 tlM = exp(-TAU_E * (hxSky.y * 0.20));
+    vec3 col = (tlS * hxSky.z * (RAY_FRAC * phaseRayleigh(c) + MS_TERM) * SUN_ILLUM
+             +  tlM * hxSky.w * (RAY_FRAC * phaseRayleigh(c) + MS_TERM) * (MOON_ILLUM * MOON_TINT)) * (extZ * SKY_GAIN)
              + NIGHT_FLOOR;
     return mix(col, vec3(luma(col)) * 0.55, rainStrength * 0.75);
 }

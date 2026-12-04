@@ -49,7 +49,7 @@ void main() {
 
     Frame f = frameSetup();
     sunDirV = f.sunDir;
-    sunDisc = exp(-TAU_E * hxSky.x) * (SUN_ILLUM * 12.0 * hxSky.z * (1.0 - rainStrength)) * SUN_TINT * (f.exposure * GRADE_TINT);
+    sunDisc = exp(-TAU_E * hxSky.x) * (SUN_ILLUM * 5.0 * hxSky.z * (1.0 - rainStrength)) * SUN_TINT * (f.exposure * GRADE_TINT);
     frameV  = vec4(f.exposure, f.night, 0.0, 0.0);
 }
 #endif
@@ -72,7 +72,7 @@ void main() {
         col = mix(col, vec3(luma(col)) * NIGHT_COLOR, frameV.y) * (frameV.x * GRADE_TINT);
         // moon glow halo (the moon texture itself is drawn by gbuffers_skytextured)
         float cm = dot(dir, -sunDirV);
-        col += (MOON_ILLUM * MOON_TINT) * (hxSky.w * frameV.x * (exp2((cm - 1.0) * 900.0) * 0.30 + exp2((cm - 1.0) * 60.0) * 0.012));
+        col += (MOON_ILLUM * MOON_TINT) * (hxSky.w * frameV.x * (exp2((cm - 1.0) * 700.0) * 0.10 + exp2((cm - 1.0) * 40.0) * 0.020));
         // sun disc with limb darkening
         float c = dot(dir, sunDirV);
         float r = 0.0175 * SUN_SIZE;                           // angular radius (radians)

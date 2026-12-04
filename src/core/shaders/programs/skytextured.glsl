@@ -26,6 +26,6 @@ void main() {
     if (isSun > 0.5) discard;
     vec4 c = texture2D(gtexture, texcoord) * vColor;
     /* RENDERTARGETS: 0 */
-    gl_FragData[0] = vec4(sat(c.rgb * (1.25 * MOON_BRIGHTNESS) * vec3(0.92, 0.97, 1.08)), c.a); // display colour, bloom adds the halo
+    gl_FragData[0] = vec4(sat(c.rgb * (0.80 * MOON_BRIGHTNESS) * vec3(0.90, 0.96, 1.10)), c.a); // display colour, bloom adds the halo
 }
 #endif

@@ -24,11 +24,11 @@
    writes final 8-bit colour into `colortex0` (RGBA8). No HDR buffer, no tonemap pass.
 3. **Fold everything linear into the vertex.** Exposure, white balance, moonlight colour shift and the
    `(1 - fog)` factor are multiplied into the vertex light colours. The fragment shader is:
-   1 texture fetch + 1 shadow tap + lighting (~10 ALU) + tonemap (~35 ALU).
+   1 texture fetch + 1 shadow tap + lighting (~10 ALU) + tonemap (~18 ALU + 3 sqrt).
 4. **No `discard` in solid terrain** (`gbuffers_terrain_solid`) — keeps early-Z.
 5. **Shadows:** one distorted shadow map with hardware PCF. Transform + normal-offset bias in the vertex
    shader. `shadowDistanceRenderMul = 1`. No entities (player only). **Grass, flowers and crops are removed
-   from the shadow pass** (degenerate vertices) unless *Grass Shadows* is on. Leaves still cast dappled light.
+   from the shadow pass** (degenerate vertices) when *Grass Shadows* is off (on by default since v0.4).
 6. **Low-resolution light shafts.** `composite` runs at 1/4 of the pixels and only reads depth
    (sun rays) and the shadow map (light beams, Cinematic). Disabled completely in Lite.
 7. **No blur passes.** Glow and depth of field read the **hardware mipmaps** of `colortex0`
@@ -41,8 +41,8 @@
 
 ```
 LITE        gbuffers (lit+tonemapped) -> final (glare, vignette)
-BALANCED    shadow 1024², 32 blocks -> gbuffers -> composite @1/4 (sun rays) -> final (+ mip glow)
-CINEMATIC   shadow 1536², 64 blocks (+grass) -> gbuffers -> composite @1/4 (rays + beams) -> final (+ glow + DOF)
+BALANCED    shadow 1024², 32 blocks -> gbuffers -> composite @1/4 (light beams, 4 taps) -> final (+ mip glow)
+CINEMATIC   shadow 1536², 48 blocks -> gbuffers -> composite @1/4 (beams 6 taps + sun rays) -> final (+ glow + DOF)
 ```
 
 ## 4. How the reference looks are made (cheap tricks)
@@ -50,12 +50,13 @@ CINEMATIC   shadow 1536², 64 blocks (+grass) -> gbuffers -> composite @1/4 (ray
 | Look in the references | Trick | Cost |
 |---|---|---|
 | Glowing back-lit grass and leaves | Foliage translucency: forward lobe `dot(view, light)^4` per vertex, stored as one scalar relative to the direct light, filtered twice by the leaf colour, shadow-masked | ~4 ALU / pixel |
-| Soft, bright shadows (not black) | Stronger sky ambient (AMBIENT_GAIN 1.7), warm ground bounce (25 % of sun), 70 % of vanilla AO, display-space film lift | free |
-| Sun beams between trees | Light beams: shadow-map march at 1/4 resolution (Cinematic) | 1/4 × 6 taps |
+| Clear shadows with controlled darkness | Sky ambient AMBIENT_GAIN 1.25, warm ground bounce 12 % of sun, 85 % of vanilla AO, small display lift (1.2 %), hardware PCF only (sharp) | free |
+| Sun beams between trees | Light beams: shadow-map march at 1/4 resolution, samples packed near the camera (t²), stronger at low sun and at night | 1/4 × 4–6 taps |
 | Halo around the sun | Screen-space sun rays (Balanced+) and vertex-measured sun glare (all) | 1/4 × 5 taps / free |
 | Soft glow | 4 mipmap taps in final | ~free |
 | Dappled light under trees and glass roofs | Leaves alpha-tested in the shadow pass; glass not in the shadow pass | free |
-| Deep blue night, glowing moon | Blue moonlight, scotopic shift folded into vertex lights (torches keep colour), procedural moon halo in the sky | free |
+| Deep blue night, glowing moon | Blue moonlight, scotopic shift folded into vertex lights (torches keep colour), soft procedural moon halo, blue night mist (fog ×~7) | free |
+| Cinematic sun (not a white blob) | Sky aureole at 55 % (MIE_SKY), sun disc ×5, small glare, bloom only above a threshold | free |
 
 ## 5. Files
 

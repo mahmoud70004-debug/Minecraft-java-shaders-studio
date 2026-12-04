@@ -21,7 +21,7 @@ Do **not** unzip the file. Put the `.zip` as it is into the `shaderpacks` folder
 | Renderer (if LTW fails) | **Zink (legacy)** via the Mali plugin | Second choice for Mali GPUs |
 | Renderer — do NOT use | **Holy GL4ES** | Old OpenGL 2-class layer. Iris shader packs fail or show black / white screens |
 | Memory (RAM) | **2048 MB** on a 6 GB phone, **3072 MB** on an 8 GB phone | Too much makes Android kill the game |
-| Resolution scale | **60 %** to start (try 50–75 %) | The biggest FPS setting. Shaders cost per pixel |
+| Resolution scale | **55 %** (try 50–65 %) | **The biggest FPS setting.** At 100 % the G99 draws ~2 million pixels (2060×972) and the GPU sits at 100 %. 55 % = 3× fewer pixels |
 | Other renderer / driver options | Leave default | Fewer variables while testing |
 
 Use **one** renderer per test. If you switch renderer, restart the launcher.
@@ -42,7 +42,7 @@ mod, Distant Horizons, Bobby. They conflict with Sodium + Iris.
 
 | Setting | Value |
 |---|---|
-| Render distance | **6** (try 8 later) |
+| Render distance | **6–8** (not more with shaders) |
 | Simulation distance | **5** |
 | Graphics | Fancy (needed for leaves to cast dappled shadows) |
 | Smooth lighting | On |
@@ -61,11 +61,12 @@ Video Settings → Shader Packs → **Harvex Pure** → Shader Pack Settings →
 
 | Profile | Use it when | What is on |
 |---|---|---|
-| **Lite** | You need max FPS | Leaf glow, sun glare. No shadows, no extra passes |
-| **Balanced** | Default for the G99 | Shadows (1024, 32 blocks), sun rays, glow |
-| **Cinematic** | Screenshots only | Bigger shadows + grass shadows, light beams, focus blur |
+| **Lite** | You need max FPS | Leaf glow, sun glare, night mist. No shadows, no extra passes |
+| **Balanced** | Default for the G99 | Shadows (1024, 32 blocks, grass included), light beams (4), glow |
+| **Cinematic** | Screenshots only | Shadows 1536 / 48, light beams (6) + sun rays, focus blur |
 
-If Balanced is too slow: lower **Shadow Distance** to 24, then turn **Sun Rays** off, then use Lite.
+If Balanced is too slow: lower **Light Beam Quality** to 3, then **Shadow Distance** to 24, then turn **Light Beams** off.
+Check the F3 screen: if it shows **GPU: 100%**, lower the launcher resolution scale first.
 
 ## 6. If something goes wrong
 
