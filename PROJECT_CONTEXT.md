@@ -25,7 +25,10 @@
 | Scope order | Overworld first. Nether and End later |
 | Add-ons | No Distant Horizons / mod integrations until a stable version |
 | PBR | Not yet; realism through lighting first |
-| Downloads | Through **GitHub Pages** direct link (owner cannot download from the repo branch) |
+| Downloads | Direct raw link to `docs/download/Harvex-Pure-latest-mc1.20.4.zip` (Pages not important) |
+| Resolution | **Never recommend lowering the launcher resolution scale.** The owner rejects it (ruins image quality). Only code optimizations |
+| Feedback | Owner sends short summaries only — no full FPS tables, few screenshots |
+| Sky | No vanilla clouds: sun + stars by day feel, moon + stars + mist at night |
 | Visual target | The 4 images in `docs/references/` (3 day, 1 night) |
 
 ## 3. Visual targets (docs/references/)
@@ -39,31 +42,36 @@
 
 How each look is produced cheaply: see `docs/ARCHITECTURE.md` §4.
 
-## 4. Engine summary (v0.3 "mobile-first")
+## 4. Engine summary (v0.5)
 
 - **Display-direct forward:** every gbuffers program lights + fogs + tonemaps once and writes 8-bit colour
   (`colortex0` RGBA8). Exposure, white balance, night shift and (1 - fog) are folded into vertex light colours.
 - **CPU sky maths:** custom uniforms in `shaders.properties` (`hxDirect`, `hxAmbSun`, `hxAmbMoon`, `hxSkySun`,
-  `hxSkyMoon`, `hxSky`, `hxDay`) computed from `sunAngle` + `rainStrength`. Must stay in sync with
+  `hxSkyMoon`, `hxSky`, `hxDay`, and since v0.5 **`hxExposure`, `hxNight`** = eye adaptation) computed from
+  `sunAngle`, `rainStrength`, `eyeBrightnessSmooth`. Must stay in sync with
   `lib/atmosphere.glsl`. `sunPathRotation` is fixed at -30 (expressions use cos 30° = 0.8660254).
 - Analytic sky (Rayleigh + Mie + ozone); per pixel only in the sky and water reflections, with uniform
   branches that skip the moon by day / the sun by night.
 - Shadow pass: depth only, terrain + player, leaves alpha-tested (dappled light); grass/flowers/crops removed
   unless `PLANT_SHADOWS`.
-- `composite` (1/4 px): sun rays (colortex1.r) + light beams (colortex1.g). Off in Lite.
-- `final`: glow + DOF from hardware mipmaps of colortex0, shafts, vertex-measured sun glare, vignette, dither.
+- `composite` (**1/16 px**, `scale.composite=0.25`): god rays (colortex1.r, radial march over the sky mask),
+  light beams (colortex1.g, shadow-map march), glow seed (colortex2, 8 taps). No mipmaps.
+- `final`: 9-tap tent over the seed (glow + gentle DOF), god rays, beams, vertex-measured sun glare, vignette, dither.
+- Vanilla clouds off (`clouds=off` + discarding `gbuffers_clouds`). Procedural twinkling stars in `sky.glsl`.
 - Three profiles:
 
-| Profile | Shadows | Grass shadows | Sun rays | Light beams | Glow | DOF | Shadow map / dist |
+| Profile | Shadows | Grass shadows | God rays | Light beams | Glow | DOF | Shadow map / dist |
 |---|---|---|---|---|---|---|---|
-| LITE | off | off | off (glare only) | off | off | off | — |
-| BALANCED (default) | on | on | off | on (4) | on | off | 1024 / 32 |
-| CINEMATIC | on | on | on (6) | on (6) | on | on | 1536 / 48 |
+| LITE | off | off | on (10) | off | off | off | — |
+| BALANCED (default) | on | on | on (14) | on (5) | on | off | 1024 / 32 |
+| CINEMATIC | on | on | on (20) | on (8) | on | off | 2048 / 64 |
+
+Shadow map sizes must be powers of two (1536 lost all shadows on the phone in v0.4).
 
 - Block ids (`block.properties`): 10001 small plants · 10002 leaves/vines · 10003/10004 tall plant lower/upper ·
   10010 water · 10020 light emitters (masked glow) · 10021 lava.
 - Edition look in `src/editions/<id>/shaders/lib/edition.glsl`
-  (`GRADE_CONTRAST`, `GRADE_SATURATION`, `GRADE_LIFT`, `GRADE_TINT`, `SUN_TINT`, `NIGHT_COLOR`).
+  (`GRADE_CONTRAST`, `GRADE_SCURVE`, `GRADE_SATURATION`, `GRADE_LIFT`, `GRADE_TINT`, `SUN_TINT`, `NIGHT_COLOR`).
 - `tools/build.py --validate` compiles all programs for every profile **plus** extra corner cases
   (`EXTRA_TESTS`: all off, beams only, every debug view).
 
@@ -92,6 +100,31 @@ git add -A && git commit -m "..." && git push
 
 ## 6. Change log
 
+### v0.5.0 — 2026-12-05 — real god rays, starry blue nights, clear sky, more contrast
+Owner feedback on v0.4.0: Balanced stable at 19-20 FPS, shadows better, night lighting better.
+Problems: Cinematic blurs everything you don't look at (DOF) and **shadows disappeared in Cinematic**;
+wants **real god rays** like the references (core of the shader, high artistic quality); cinematic blue night fog;
+night too flat — more blue, more fog, **more stars**; **remove vanilla clouds** (clear sky); contrast too low —
+wants realistic, comfortable, cinematic contrast (not cartoon); more FPS through code ideas.
+Correction: the v0.4 reply said F3 showed "GPU 100 %" — that was **RAM allocated 100 %**; F3 has no GPU line.
+The owner **rejects lowering the resolution scale**; that advice was removed from all docs.
+- **God rays:** new 1/16-pixel composite. Radial march towards the sun/moon over the depth sky mask,
+  distance-to-light weighting + decay, jittered (10/14/20 samples). On in every profile, including Lite.
+  Moon rays at night (weaker). Light beams (shadow march) moved to the same 1/16 pass.
+- **Glow/DOF:** hardware-mipmap glow and DOF removed (too blurry). 8-tap glow seed at 1/16 + 9-tap tent in final.
+  DOF off in all profiles; when switched on it is gentle (focus capped, small blend).
+- **Cinematic shadows:** map 1536 → **2048** (power of two), distance 64. Option lists 512/1024/2048, 24/32/64/96.
+- **Eye adaptation on the CPU** (`hxExposure`, `hxNight` custom uniforms): no pow/log per vertex any more.
+  Exposure key 0.55 → 0.52.
+- **Night:** NIGHT_COLOR (0.55,0.75,1.30) → (0.40,0.64,1.50), night shift ×0.75 → ×0.90, moonlight ×1.5
+  (`MOON_DIRECT_GAIN`), moon sky fill ×0.7 (`MOON_AMB_GAIN`) = more contrast; ground-hugging blue night mist;
+  **procedural star field** (hash per cell on a sphere that turns with the sky, twinkle, warm/cool colours).
+- **Clouds:** `clouds=off` + `gbuffers_clouds` discards (safety net).
+- **Contrast:** filmic S-curve (`GRADE_SCURVE` 0.30), Pure contrast 1.03 → 1.08 (pivot 0.45), lift 0.012 → 0.005,
+  AMBIENT_GAIN 1.25 → 1.15, new user option **Contrast**. Golden-hour haze up to 2.6× at low sun.
+- Validation: added the `FULL_DOF` test (all features + max samples). 11 configs pass.
+
+
 ### v0.4.0 — 2026-12-04 — clearer shadows, cinematic sun & moon, real beams
 Owner feedback on v0.3.0 (one Cinematic screenshot, F3 open): pack loads fine (**custom uniforms work in Iris
 1.7.2 + LTW**). FPS Cinematic 10 → 15-16, Balanced 18 → 20. F3 showed **Display 2060×972, GPU 100 %**
@@ -109,7 +142,7 @@ The owner will send short feedback (not full FPS tables) from now on.
   real tree/wall shadows); samples packed near the camera (t²); stronger at low sun and at night.
 - FPS: tonemap is now per-channel ACES fit + sqrt sRGB (~half the ALU, no pow); water reflections use per-vertex
   horizon/zenith colours instead of the full sky model per pixel.
-- Docs: SETUP explains that resolution scale (55 %) is the biggest FPS lever (GPU 100 % at 2060×972).
+- Docs: SETUP recommended a lower resolution scale (removed in v0.5 — the owner rejects it; the "GPU 100 %" was RAM).
 
 ### v0.3.0 — 2026-12-04 — "mobile-first" rewrite (after first phone test)
 Owner feedback on v0.2.0 (screenshots on the G99): lighting good; shadows only seen in Cinematic; Cinematic
@@ -158,10 +191,10 @@ Owner feedback on v0.2.0 (screenshots on the G99): lighting good; shadows only s
 
 ## 7. Status and next steps
 
-- v0.3.0 tested on the phone (see v0.4.0 notes). **v0.4.0 is not yet tested.** Owner sends short feedback + a screenshot.
+- v0.4.0 tested (see v0.5.0 notes). **v0.5.0 is not yet tested.** Owner sends short feedback.
 - Custom uniforms are confirmed working in-game (v0.3.0 loaded on Iris 1.7.2 + LTW).
-- The device is GPU-bound at full resolution: always remind about launcher resolution scale.
+- Do NOT suggest the launcher resolution scale. FPS gains must come from the code.
 - Known risks: LTW has incomplete GL 3.2 on GLES 3.0; Iris entity-model glitches reported on some phones
   (MojoLauncher issue #72). Shader has no explicit precision qualifiers (MobileGlues may need them).
 - Next ideas after testing: tune VL/bloom strength from screenshots; cheap screen-space water reflections;
-  cloud layer; lantern/torch flicker; Nether and End lighting; a second edition.
+  lantern/torch flicker; Nether and End lighting; a second edition.

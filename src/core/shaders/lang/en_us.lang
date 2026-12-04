@@ -37,20 +37,22 @@ option.SHADOW_DISTORT.comment=Higher makes near shadows sharper and far shadows 
 option.PLANT_SHADOWS=Grass Shadows
 option.PLANT_SHADOWS.comment=Grass and flowers cast shadows. Small FPS cost.
 
-option.GODRAYS=Sun Rays
-option.GODRAYS.comment=Light rays around the sun when it is behind trees or hills. Fast.
-option.GODRAYS_SAMPLES=Sun Ray Quality
-option.GODRAYS_STRENGTH=Sun Ray Strength
+option.GODRAYS=God Rays
+option.GODRAYS.comment=Shafts of light from the sun (and moon) through trees, hills and buildings. Runs at 1/16 resolution, so it is fast.
+option.GODRAYS_SAMPLES=God Ray Quality
+option.GODRAYS_SAMPLES.comment=More samples = smoother rays. 10 for weak phones, 14 normal, 20+ for strong phones.
+option.GODRAYS_STRENGTH=God Ray Strength
 option.VOLUMETRIC_LIGHT=Light Beams
 option.VOLUMETRIC_LIGHT.comment=Real beams of light in the air, made by the shadows of trees and walls. Needs Shadows.
 option.VL_SAMPLES=Light Beam Quality
 option.VL_STRENGTH=Light Beam Strength
 option.FOG_DENSITY=Haze
 option.NIGHT_FOG=Night Mist
-option.NIGHT_FOG.comment=Soft blue fog at night. Free.
+option.NIGHT_FOG.comment=Cinematic blue mist at night that stays close to the ground. Free.
 option.BORDER_FOG=Border Fog
 option.SUN_SIZE=Sun Size
 option.STAR_BRIGHTNESS=Star Brightness
+option.STAR_BRIGHTNESS.comment=How bright the stars are. Harvex adds many extra twinkling stars. 0 = no stars.
 option.MOON_BRIGHTNESS=Moon Brightness
 
 option.WAVING_PLANTS=Moving Plants
@@ -62,12 +64,14 @@ option.WATER_OPACITY=Water Opacity
 option.WAVE_STRENGTH=Wave Size
 
 option.BLOOM=Glow
-option.BLOOM.comment=Soft glow around bright things. Uses mipmaps, no extra passes.
+option.BLOOM.comment=Soft glow around bright things. Made in the tiny 1/16 pass, almost free.
 option.BLOOM_STRENGTH=Glow Strength
 option.DOF=Focus Blur
-option.DOF.comment=Things nearer or farther than what you look at become soft. Uses mipmaps, so it is cheap.
+option.DOF.comment=Things much nearer or farther than what you look at become a little soft. Gentle. Off in all profiles.
 option.DOF_STRENGTH=Focus Blur Strength
 option.EXPOSURE=Brightness
+option.CONTRAST=Contrast
+option.CONTRAST.comment=Higher = deeper shadows and brighter highlights.
 option.SATURATION=Color
 option.NIGHT_TINT=Blue Night
 option.NIGHT_TINT.comment=How blue the night looks.

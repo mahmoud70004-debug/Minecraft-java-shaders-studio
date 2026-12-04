@@ -3,7 +3,7 @@
  * (c) 2026 Pottsfield Studio. All rights reserved.
  *
  * Vertex shaders only. The heavy part (transmittance, sky irradiance) arrives as CPU-computed
- * uniforms, so this is ~60 multiply-adds + 1 pow per vertex.
+ * uniforms (incl. exposure), so this is ~50 multiply-adds per vertex, no exp/pow/log.
  * Exposure and the moonlight colour shift are folded into the light colours here, so fragment
  * shaders never multiply by exposure and never need a separate HDR buffer.
  */
@@ -23,7 +23,7 @@ struct Frame {
     vec3  ambient;   // sky irradiance    (exposed, night-shifted)
     vec3  torch;     // torch colour      (exposed)
     float exposure;
-    float night;     // 0 day .. ~0.75 deep night
+    float night;     // 0 day .. ~0.9 deep night
 };
 
 vec3 nightShift(vec3 c, float night) { return mix(c, vec3(luma(c)) * NIGHT_COLOR, night); }
@@ -33,21 +33,15 @@ Frame frameSetup() {
     f.sunDir   = normalize(mat3(gbufferModelViewInverse) * sunPosition);
     f.lightDir = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
 
-    vec3 direct = hxDirect * mix(MOON_ILLUM * MOON_TINT, SUN_ILLUM * SUN_TINT, hxDay) * (SUN_STRENGTH / PI);
+    vec3 direct = hxDirect * mix(MOON_ILLUM * MOON_DIRECT_GAIN * MOON_TINT, SUN_ILLUM * SUN_TINT, hxDay) * (SUN_STRENGTH / PI);
     vec3 ambient = ambientSky() * AMBIENT_STRENGTH;
     ambient = mix(ambient, vec3(luma(ambient)) * 0.75, rainStrength * 0.6);
 
-    // ---- eye adaptation (same model as v0.1, now per vertex instead of a pass)
-    float eyeSky   = float(eyeBrightnessSmooth.y) / 240.0;
-    float eyeBlock = float(eyeBrightnessSmooth.x) / 240.0;
-    float lum = (luma(direct) * 0.5 + luma(ambient)) * eyeSky * eyeSky
-              + luma(TORCH_COLOR) * TORCH_STRENGTH * torchCurve(eyeBlock) * 0.5
-              + 0.0025;
-    float exposure = min(0.55 * pow(lum, -0.62), 4.0);
-    f.night = sat((log2(exposure) - 0.5) / 1.5) * (NIGHT_TINT * 0.75);
-    exposure *= EXPOSURE;
+    // eye adaptation + night amount come from the CPU (shaders.properties: hxExposure, hxNight)
+    float exposure = hxExposure * EXPOSURE;
     if (isEyeInWater == 1) exposure *= 1.4;
     f.exposure = exposure;
+    f.night = hxNight * (NIGHT_TINT * 0.90);
 
     vec3 ex = GRADE_TINT * exposure;
     f.direct  = nightShift(direct,  f.night) * ex;

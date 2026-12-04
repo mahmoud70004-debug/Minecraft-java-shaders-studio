@@ -21,7 +21,6 @@ Do **not** unzip the file. Put the `.zip` as it is into the `shaderpacks` folder
 | Renderer (if LTW fails) | **Zink (legacy)** via the Mali plugin | Second choice for Mali GPUs |
 | Renderer — do NOT use | **Holy GL4ES** | Old OpenGL 2-class layer. Iris shader packs fail or show black / white screens |
 | Memory (RAM) | **2048 MB** on a 6 GB phone, **3072 MB** on an 8 GB phone | Too much makes Android kill the game |
-| Resolution scale | **55 %** (try 50–65 %) | **The biggest FPS setting.** At 100 % the G99 draws ~2 million pixels (2060×972) and the GPU sits at 100 %. 55 % = 3× fewer pixels |
 | Other renderer / driver options | Leave default | Fewer variables while testing |
 
 Use **one** renderer per test. If you switch renderer, restart the launcher.
@@ -46,7 +45,7 @@ mod, Distant Horizons, Bobby. They conflict with Sodium + Iris.
 | Simulation distance | **5** |
 | Graphics | Fancy (needed for leaves to cast dappled shadows) |
 | Smooth lighting | On |
-| Clouds | Fast |
+| Clouds | Off (Harvex removes vanilla clouds anyway — clear sky) |
 | Particles | Decreased |
 | Entity shadows | Off |
 | Max framerate | Unlimited |
@@ -61,12 +60,14 @@ Video Settings → Shader Packs → **Harvex Pure** → Shader Pack Settings →
 
 | Profile | Use it when | What is on |
 |---|---|---|
-| **Lite** | You need max FPS | Leaf glow, sun glare, night mist. No shadows, no extra passes |
-| **Balanced** | Default for the G99 | Shadows (1024, 32 blocks, grass included), light beams (4), glow |
-| **Cinematic** | Screenshots only | Shadows 1536 / 48, light beams (6) + sun rays, focus blur |
+| **Lite** | You need max FPS | God rays (10), leaf glow, sun glare, stars, night mist. No shadows |
+| **Balanced** | Default for the G99 | Shadows (1024, 32 blocks, grass included), god rays (14), light beams (5), glow |
+| **Cinematic** | Strong phones / screenshots | Shadows 2048 / 64 blocks, god rays (20), light beams (8), glow |
 
-If Balanced is too slow: lower **Light Beam Quality** to 3, then **Shadow Distance** to 24, then turn **Light Beams** off.
-Check the F3 screen: if it shows **GPU: 100%**, lower the launcher resolution scale first.
+Focus Blur (depth of field) is off in every profile. You can turn it on in *Camera*; it is gentle now.
+
+If Balanced is too slow: lower **Light Beam Quality** to 3, then **God Ray Quality** to 10, then **Shadow Distance** to 24,
+then turn **Light Beams** off.
 
 ## 6. If something goes wrong
 

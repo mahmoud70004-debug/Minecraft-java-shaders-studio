@@ -23,9 +23,11 @@ const vec3  NIGHT_FLOOR = vec3(0.0010, 0.0018, 0.0042);
 const float MIE_G = 0.80;
 const float MULTI_SCATTER = 0.55;
 const float SKY_GAIN = 2.0;
-const float AMBIENT_GAIN = 1.25;
+const float AMBIENT_GAIN = 1.15;
 const float AMBIENT_DESAT = 0.40;
-const float MIE_SKY = 0.55;        // aureole strength in the visible sky (cinematic sun, less white blob)
+const float MIE_SKY = 0.55;           // aureole strength in the visible sky (cinematic sun, less white blob)
+const float MOON_DIRECT_GAIN = 1.5;   // night contrast: stronger moonlight ...
+const float MOON_AMB_GAIN = 0.7;      // ... and darker moonlit sky fill (keep in sync with hxLumD / hxLumA)
 const vec3  RAY_FRAC = TAU_R / TAU_T;
 const vec3  MIE_FRAC = TAU_M / TAU_T;
 const vec3  MS_TERM  = RAY_FRAC * (MULTI_SCATTER * 0.0795775);
@@ -39,6 +41,8 @@ uniform vec3  hxSkySun;   // visibility * light-path transmittance for horizon s
 uniform vec3  hxSkyMoon;  // same (moon)
 uniform vec4  hxSky;      // x: sun airmass  y: moon airmass  z: sun visibility  w: moon visibility
 uniform float hxDay;      // 1 = sun casts shadows, 0 = moon
+uniform float hxExposure; // eye adaptation (CPU)
+uniform float hxNight;    // 0 day .. 1 deep night (CPU)
 
 float airmass(float mu) { return 1.0 / (max(mu, 0.0) + 0.026); }
 
@@ -96,7 +100,7 @@ vec3 zenithRadiance(vec3 sunDir) {
 vec3 ambientSky() {
     vec3 a = hxAmbSun * (SUN_ILLUM * SKY_GAIN * AMBIENT_GAIN);
     a += (luma(a) - a) * AMBIENT_DESAT;
-    return a + hxAmbMoon * (MOON_ILLUM * SKY_GAIN * AMBIENT_GAIN) * MOON_TINT + NIGHT_FLOOR;
+    return a + hxAmbMoon * (MOON_ILLUM * SKY_GAIN * AMBIENT_GAIN * MOON_AMB_GAIN) * MOON_TINT + NIGHT_FLOOR;
 }
 
 #endif

@@ -16,6 +16,7 @@
 #include "/lib/common.glsl"
 
 uniform int renderStage;
+uniform float sunAngle;
 
 varying vec3 playerPosV;
 varying vec4 vColor;
@@ -23,6 +24,10 @@ varying vec3 sunDirV;
 varying vec3 sunDisc;     // exposed sun disc radiance (transmittance applied)
 varying vec4 frameV;      // x: exposure  y: night amount
 varying float stageType;  // 0 sky, 1 stars, 2 sunset fan (discarded)
+varying vec3 starX;       // world -> star-sphere rotation (stars turn with the sky)
+varying vec3 starY;
+varying vec3 starZ;
+varying float starVis;
 
 #ifdef VSH
 #include "/lib/atmosphere.glsl"
@@ -51,6 +56,15 @@ void main() {
     sunDirV = f.sunDir;
     sunDisc = exp(-TAU_E * hxSky.x) * (SUN_ILLUM * 5.0 * hxSky.z * (1.0 - rainStrength)) * SUN_TINT * (f.exposure * GRADE_TINT);
     frameV  = vec4(f.exposure, f.night, 0.0, 0.0);
+
+    // celestial rotation axis for sunPathRotation = -30: (0, sin(-30), cos(-30))
+    const vec3 k = vec3(0.0, -0.5, 0.8660254);
+    float th = -sunAngle * 6.2831853;
+    float cs = cos(th), sn = sin(th);
+    starX = vec3(1.0, 0.0, 0.0) * cs + cross(k, vec3(1.0, 0.0, 0.0)) * sn + k * (k.x * (1.0 - cs));
+    starY = vec3(0.0, 1.0, 0.0) * cs + cross(k, vec3(0.0, 1.0, 0.0)) * sn + k * (k.y * (1.0 - cs));
+    starZ = vec3(0.0, 0.0, 1.0) * cs + cross(k, vec3(0.0, 0.0, 1.0)) * sn + k * (k.z * (1.0 - cs));
+    starVis = sat(-f.sunDir.y * 6.0 - 0.1) * (1.0 - rainStrength) * STAR_BRIGHTNESS;
 }
 #endif
 
@@ -58,6 +72,27 @@ void main() {
 #include "/lib/atmosphere.glsl"
 #include "/lib/tonemap.glsl"
 #include "/lib/edition.glsl"
+
+float hash13(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+}
+
+// Procedural star field: a few thousand extra stars, twinkling, coloured. Only runs at night.
+vec3 starField(vec3 dir) {
+    vec3 sd = starX * dir.x + starY * dir.y + starZ * dir.z;
+    vec3 p = sd * 230.0;
+    vec3 cell = floor(p);
+    float h = hash13(cell);
+    if (h < 0.975) return vec3(0.0);
+    vec3 o = fract(p) - 0.5;
+    float b = exp2(-dot(o, o) * 35.0);
+    float r = (h - 0.975) / 0.025;                           // 0..1 brightness class
+    float tw = 0.70 + 0.30 * sin(frameTimeCounter * (1.5 + r * 4.0) + h * 517.0);
+    vec3 tint = mix(vec3(0.70, 0.82, 1.00), vec3(1.00, 0.88, 0.72), fract(h * 91.7));
+    return tint * (b * tw * (0.25 + 1.75 * r * r));
+}
 
 void main() {
     if (stageType > 1.5) discard;
@@ -70,6 +105,7 @@ void main() {
         vec3 dir = normalize(playerPosV);
         col = skyRadiance(dir, sunDirV);
         col = mix(col, vec3(luma(col)) * NIGHT_COLOR, frameV.y) * (frameV.x * GRADE_TINT);
+        if (starVis > 0.0) col += starField(dir) * (starVis * sat(dir.y * 3.0) * 0.9);
         // moon glow halo (the moon texture itself is drawn by gbuffers_skytextured)
         float cm = dot(dir, -sunDirV);
         col += (MOON_ILLUM * MOON_TINT) * (hxSky.w * frameV.x * (exp2((cm - 1.0) * 700.0) * 0.10 + exp2((cm - 1.0) * 40.0) * 0.020));

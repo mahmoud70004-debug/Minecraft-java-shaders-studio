@@ -1,11 +1,12 @@
 /*
- * Harvex Shaders — "gather" pass (composite, 0.5 x 0.5 viewport = 1/4 of the pixels).
+ * Harvex Shaders — "gather" pass (composite, 0.25 x 0.25 viewport = 1/16 of the pixels).
  * (c) 2026 Pottsfield Studio. All rights reserved.
  *
- * ONE low-resolution pass does both light-shaft jobs (depth + shadow map reads only, no colour):
- *   R  (colortex1.r)  screen-space sun shafts   — depth-only march towards the sun
- *   G  (colortex1.g)  volumetric light          — shadow-map march through the air
- * Bloom and depth of field no longer need passes: final reads hardware mipmaps of colortex0.
+ * Light shafts and glow are very low-frequency, so ONE tiny pass does all of them:
+ *   colortex1.r  god rays        — radial march towards the sun over the sky mask (14-20 taps)
+ *   colortex1.g  light beams     — shadow-map march through the air (5-8 taps)
+ *   colortex2    glow seed       — 8-tap blurred copy of the scene (bloom + depth of field)
+ * At 1/16 of the pixels, 20 taps cost about as much as 1.25 full-resolution taps.
  */
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
@@ -34,6 +35,9 @@ void main() {
 #ifdef FSH
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
+#if defined BLOOM || defined DOF
+uniform sampler2D colortex0;
+#endif
 #ifdef VL_ENABLED
 uniform sampler2DShadow shadowtex0;
 #endif
@@ -45,15 +49,22 @@ void main() {
 
 #ifdef GODRAYS
     if (lightScreen.z > 0.001) {
-        vec2 delta = lightScreen.xy - texcoord;
-        float sum = 0.0;
+        // GPU Gems 3 style: march from the pixel towards the sun, every sky sample adds light,
+        // weighted by how close that sample is to the sun (so shafts radiate FROM the sun) and by decay.
+        vec2 aspect = vec2(viewWidth / viewHeight, 1.0);
+        vec2 delta = (lightScreen.xy - texcoord) * (0.85 / float(GODRAYS_SAMPLES));
+        vec2 p = texcoord + delta * jitter;
+        float decay = 1.0, sum = 0.0, wsum = 0.0;
         for (int i = 0; i < GODRAYS_SAMPLES; i++) {
-            vec2 p = texcoord + delta * ((float(i) + jitter) / float(GODRAYS_SAMPLES));
             vec2 inside = step(vec2(0.0), p) * step(p, vec2(1.0));
-            sum += step(0.99999, texture2D(depthtex1, p).r) * inside.x * inside.y;
+            float sky = step(0.99999, texture2D(depthtex1, p).r) * inside.x * inside.y;
+            vec2 d = (p - lightScreen.xy) * aspect;
+            sum  += sky * exp2(-dot(d, d) * 12.0) * decay;
+            wsum += decay;
+            decay *= 0.94;
+            p += delta;
         }
-        vec2 d = delta * vec2(viewWidth / viewHeight, 1.0);
-        rays = sum / float(GODRAYS_SAMPLES) * exp(-dot(d, d) * 0.9) * lightScreen.z;
+        rays = sum / wsum * lightScreen.z;
     }
 #endif
 
@@ -66,7 +77,7 @@ void main() {
         float len = min(dist, shadowDistance);
         vec3 endP = gbufferModelViewInverse[3].xyz + rel * (len / max(dist, 1e-4));
         vec3 shadowEnd = (shadowProjection * (shadowModelView * vec4(endP, 1.0))).xyz;
-        // shadow space is affine in world space: march linearly between the two endpoints
+        // shadow space is affine in world space: march linearly between the two endpoints;
         // samples are packed towards the camera (t^2): near beams are what the eye notices
         float lit = 0.0;
         for (int i = 0; i < VL_SAMPLES; i++) {
@@ -79,7 +90,23 @@ void main() {
     }
 #endif
 
-    /* RENDERTARGETS: 1 */
+    vec3 glow = vec3(0.0);
+#if defined BLOOM || defined DOF
+    // 8 bilinear taps over an 8x8-pixel footprint around this 4x4 block -> soft, alias-free seed
+    vec2 t = 1.0 / vec2(viewWidth, viewHeight);
+    glow = texture2D(colortex0, texcoord + t * vec2(-1.0, -1.0)).rgb
+         + texture2D(colortex0, texcoord + t * vec2( 1.0, -1.0)).rgb
+         + texture2D(colortex0, texcoord + t * vec2(-1.0,  1.0)).rgb
+         + texture2D(colortex0, texcoord + t * vec2( 1.0,  1.0)).rgb
+         + texture2D(colortex0, texcoord + t * vec2(-3.0,  0.0)).rgb
+         + texture2D(colortex0, texcoord + t * vec2( 3.0,  0.0)).rgb
+         + texture2D(colortex0, texcoord + t * vec2( 0.0, -3.0)).rgb
+         + texture2D(colortex0, texcoord + t * vec2( 0.0,  3.0)).rgb;
+    glow *= 0.125;
+#endif
+
+    /* RENDERTARGETS: 1,2 */
     gl_FragData[0] = vec4(rays, vl, 0.0, 1.0);
+    gl_FragData[1] = vec4(glow, 1.0);
 }
 #endif

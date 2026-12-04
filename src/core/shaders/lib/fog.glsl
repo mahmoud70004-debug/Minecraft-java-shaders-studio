@@ -16,8 +16,12 @@ float computeFog(vec3 playerPos, Frame f, float borderFog, out vec3 fogAdd) {
     vec3 fogCol = nightShift(horizonRadiance(dir, f.sunDir), f.night) * (GRADE_TINT * f.exposure);
 
     float altitude = playerPos.y + cameraPosition.y;
-    float density  = FOG_DENSITY * mix(0.0016, 0.0070, rainStrength) * exp2(-max(altitude - 64.0, 0.0) * 0.012);
-    density *= 1.0 + NIGHT_FOG * f.night * 6.0 + NIGHT_FOG * (1.0 - hxDay) * 1.5;  // blue night mist
+    float lowSun   = 1.0 - sat(abs(f.sunDir.y) * 2.5);                                  // sunrise / sunset
+    float density  = FOG_DENSITY * mix(0.0018, 0.0070, rainStrength) * (1.0 + 1.6 * lowSun); // golden-hour haze
+    density *= exp2(-max(altitude - 64.0, 0.0) * 0.012);
+    // cinematic blue night mist, thickest near the ground and in valleys
+    float ground = exp2(-max(altitude - 62.0, 0.0) * 0.10);
+    density *= 1.0 + NIGHT_FOG * (f.night * (4.0 + 6.0 * ground) + (1.0 - hxDay) * 1.5);
     float fogAmt = 1.0 - exp2(-dist * density * 1.442695);
 #ifdef BORDER_FOG
     fogAmt = max(fogAmt, smoothstep(far * 0.70, far, dist) * borderFog);

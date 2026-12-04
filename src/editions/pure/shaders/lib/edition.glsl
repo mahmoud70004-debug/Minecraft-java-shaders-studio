@@ -5,11 +5,12 @@
 #define HX_EDITION
 
 #define EDITION_PURE
-const float GRADE_CONTRAST   = 1.03;
+const float GRADE_CONTRAST   = 1.08;   // linear contrast around mid-grey
+const float GRADE_SCURVE     = 0.30;   // filmic S-curve: deeper blacks, brighter highlights, same mid-tones
 const float GRADE_SATURATION = 1.06;
-const float GRADE_LIFT       = 0.012;
+const float GRADE_LIFT       = 0.005;  // black floor (lower = deeper blacks)
 const vec3  GRADE_TINT       = vec3(1.04, 1.00, 0.95);
 const vec3  SUN_TINT         = vec3(1.00, 0.91, 0.76);
-const vec3  NIGHT_COLOR      = vec3(0.50, 0.72, 1.35);
+const vec3  NIGHT_COLOR      = vec3(0.40, 0.64, 1.50);  // moonlit night colour shift (blue)
 
 #endif

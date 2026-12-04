@@ -49,12 +49,10 @@ Read FPS after standing still for **15 seconds**, in case A:
 ## 4. Report template (copy and send)
 
 ```
-Build: Harvex Pure v0.4.0
+Build: Harvex Pure v0.5.0
 Renderer: LTW / Zink
-Resolution scale: __%   Render distance: __
-FPS — OFF: __ | Lite: __ | Balanced: __ | Cinematic: __
-Shadows visible in Balanced? yes/no (Debug View = Shadows only)
+FPS (short): Balanced __ / Cinematic __
+Shadows visible? yes/no
 Works? yes/no  — if no: (attach latest.log)
-Visual problems: (with screenshots A–F)
-Look compared to the references:
+What looks wrong / what looks good (one or two lines, a screenshot is optional):
 ```
