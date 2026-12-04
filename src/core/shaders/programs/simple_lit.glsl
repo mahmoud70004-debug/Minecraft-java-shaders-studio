@@ -1,5 +1,5 @@
 /*
- * Harvex — light-map lit geometry without normals/shadows:
+ * Harvex Shaders — light-map lit geometry without normals/shadows:
  * particles (textured / textured_lit), rain & snow (WEATHER), clouds (CLOUDS).
  * (c) 2026 Pottsfield Studio. All rights reserved.
  */
@@ -9,8 +9,8 @@
 
 varying vec2 texcoord;
 varying vec4 vColor;   // linear tint + alpha
-varying vec3 light;
-varying vec4 fogData;
+varying vec3 light;    // exposed light, (1 - fog) applied
+varying vec3 fogAdd;
 
 #ifdef VSH
 #include "/lib/atmosphere.glsl"
@@ -25,35 +25,35 @@ void main() {
     vec3 playerPos = mat3(gbufferModelViewInverse) * viewPos.xyz + gbufferModelViewInverse[3].xyz;
     gl_Position = gl_ProjectionMatrix * viewPos;
 
-    vec3 sunDir, lightDir, direct, ambient;
-    frameLights(sunDir, lightDir, direct, ambient);
-
+    Frame f = frameSetup();
+    float fogAmt;
 #ifdef CLOUDS
     vec3 N = normalize(mat3(gbufferModelViewInverse) * normalize(gl_NormalMatrix * gl_Normal));
-    light = ambient * (0.9 + 0.3 * N.y) + direct * (0.35 + 0.65 * sat(dot(N, lightDir)));
-    computeFog(playerPos * 0.35, sunDir, ambient, 0.0, fogData.rgb, fogData.a);
+    light = f.ambient * (0.9 + 0.3 * N.y) + f.direct * (0.35 + 0.65 * sat(dot(N, f.lightDir)));
+    fogAmt = computeFog(playerPos * 0.35, f, 0.0, fogAdd);
 #else
     float sky = lm.y * lm.y;
-    light = ambient * sky + direct * (0.5 * smoothstep(0.82, 0.96, lm.y))
-          + TORCH_COLOR * (TORCH_STRENGTH * torchCurve(lm.x)) + vec3(MIN_LIGHT) + vec3(0.25) * nightVision;
+    light = f.ambient * sky + f.direct * (0.5 * smoothstep(0.82, 0.96, lm.y))
+          + f.torch * torchCurve(lm.x) + vec3(MIN_LIGHT + 0.25 * nightVision) * f.exposure;
   #ifdef WEATHER
     light *= 0.7;
   #endif
-    computeFog(playerPos, sunDir, ambient, 1.0, fogData.rgb, fogData.a);
+    fogAmt = computeFog(playerPos, f, 1.0, fogAdd);
 #endif
+    light *= 1.0 - fogAmt;
     vColor = vec4(toLinear(gl_Color.rgb), gl_Color.a);
 }
 #endif
 
 #ifdef FSH
+#include "/lib/tonemap.glsl"
 uniform sampler2D gtexture;
 uniform float alphaTestRef;
 void main() {
     vec4 c = texture2D(gtexture, texcoord);
     if (c.a < alphaTestRef) discard;
-    vec3 col = toLinear(c.rgb) * vColor.rgb * light;
-    col = mix(col, fogData.rgb, fogData.a);
+    vec3 col = toLinear(c.rgb) * vColor.rgb * light + fogAdd;
     /* RENDERTARGETS: 0 */
-    gl_FragData[0] = vec4(col, c.a * vColor.a);
+    gl_FragData[0] = vec4(display(col), c.a * vColor.a);
 }
 #endif

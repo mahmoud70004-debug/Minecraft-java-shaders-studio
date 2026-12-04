@@ -2,7 +2,7 @@
 # Rule: short, simple English only.
 
 profile=Profile
-profile.comment=Lite: fastest, no shadows. Balanced: best for phones. Cinematic: best look, slow.
+profile.comment=Lite: fastest, no shadows. Balanced: shadows + sun rays, made for phones. Cinematic: best look, slower.
 profile.LITE=§aLite
 profile.BALANCED=§eBalanced
 profile.CINEMATIC=§6Cinematic
@@ -34,7 +34,8 @@ value.SHADOW_FILTER.1=Fast
 value.SHADOW_FILTER.2=Soft
 option.SHADOW_DISTORT=Shadow Focus
 option.SHADOW_DISTORT.comment=Higher makes near shadows sharper and far shadows softer.
-option.sunPathRotation=Sun Angle
+option.PLANT_SHADOWS=Grass Shadows
+option.PLANT_SHADOWS.comment=Grass and flowers cast shadows. Costs FPS and can look noisy.
 
 option.GODRAYS=Sun Rays
 option.GODRAYS.comment=Light rays around the sun when it is behind trees or hills. Fast.
@@ -59,10 +60,10 @@ option.WATER_OPACITY=Water Opacity
 option.WAVE_STRENGTH=Wave Size
 
 option.BLOOM=Glow
-option.BLOOM.comment=Soft glow around bright things. Fast.
+option.BLOOM.comment=Soft glow around bright things. Uses mipmaps, no extra passes.
 option.BLOOM_STRENGTH=Glow Strength
 option.DOF=Focus Blur
-option.DOF.comment=Things nearer or farther than what you look at become soft. Uses the Glow blur, so it is cheap.
+option.DOF.comment=Things nearer or farther than what you look at become soft. Uses mipmaps, so it is cheap.
 option.DOF_STRENGTH=Focus Blur Strength
 option.EXPOSURE=Brightness
 option.SATURATION=Color
@@ -77,3 +78,4 @@ value.DEBUG_VIEW.1=Sun rays
 value.DEBUG_VIEW.2=Light only
 value.DEBUG_VIEW.3=Light beams
 value.DEBUG_VIEW.4=Glow
+value.DEBUG_VIEW.5=Shadows only

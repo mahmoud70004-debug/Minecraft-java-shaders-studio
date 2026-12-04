@@ -61,16 +61,17 @@ Video Settings → Shader Packs → **Harvex Pure** → Shader Pack Settings →
 
 | Profile | Use it when | What is on |
 |---|---|---|
-| **Lite** | You need FPS | Sun rays + glow + leaf glow. No shadows |
-| **Balanced** | Default for the G99 | Everything except focus blur |
-| **Cinematic** | Screenshots only | Big shadows, more beams, focus blur |
+| **Lite** | You need max FPS | Leaf glow, sun glare. No shadows, no extra passes |
+| **Balanced** | Default for the G99 | Shadows (1024, 32 blocks), sun rays, glow |
+| **Cinematic** | Screenshots only | Bigger shadows + grass shadows, light beams, focus blur |
 
-If Balanced is too slow, first turn **Light Beams** off, then lower **Shadow Distance** to 32, then use Lite.
+If Balanced is too slow: lower **Shadow Distance** to 24, then turn **Sun Rays** off, then use Lite.
 
 ## 6. If something goes wrong
 
 | Problem | Fix |
 |---|---|
+| Pack does not load at all (error message) | Send `logs/latest.log` — v0.3 uses custom uniforms; the log shows the exact line |
 | Black / white screen or "shader failed" | Make sure the renderer is **LTW** (not Holy GL4ES). Then try Zink. Send `logs/latest.log` |
 | Game crashes at start | Lower RAM by 512 MB. Remove optional mods |
 | Strange entity models | Known Iris issue on some phones. Try the other renderer and report it |

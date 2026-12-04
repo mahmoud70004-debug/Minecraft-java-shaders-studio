@@ -142,10 +142,24 @@ def find_glslang(explicit):
     return None
 
 
+EXTRA_TESTS = {
+    "ALL_OFF": "!SHADOWS !GODRAYS !VOLUMETRIC_LIGHT !BLOOM !DOF !WAVING_PLANTS !WAVING_LEAVES !WATER_WAVES !VIGNETTE !BORDER_FOG".split(),
+    "VL_ONLY": "SHADOWS !GODRAYS VOLUMETRIC_LIGHT !BLOOM DOF PLANT_SHADOWS".split(),
+    "DEBUG_1": "GODRAYS DEBUG_VIEW=1".split(),
+    "DEBUG_2": "DEBUG_VIEW=2".split(),
+    "DEBUG_3": "SHADOWS VOLUMETRIC_LIGHT DEBUG_VIEW=3".split(),
+    "DEBUG_4": "BLOOM DEBUG_VIEW=4".split(),
+    "DEBUG_5": "SHADOWS DEBUG_VIEW=5".split(),
+}
+
+
 def validate(stage_dir: Path, glslang: str) -> int:
     shaders = stage_dir / "shaders"
     props = (shaders / "shaders.properties").read_text(encoding="utf-8")
     profiles = parse_profiles(props) or {"DEFAULT": []}
+    # extra validation-only combinations (option corners the profiles do not hit)
+    for name, toks in EXTRA_TESTS.items():
+        profiles[name] = toks
     base_settings = (shaders / "lib" / "settings.glsl").read_text(encoding="utf-8")
     programs = sorted([p for p in shaders.glob("*.vsh")] + [p for p in shaders.glob("*.fsh")])
     errors = 0

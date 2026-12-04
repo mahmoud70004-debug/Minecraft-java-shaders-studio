@@ -1,6 +1,0 @@
-#version 120
-// Harvex Shaders (c) 2026 Pottsfield Studio. All rights reserved.
-#define VSH
-#define SRC_TEX colortex2
-#define SRC_SCALE 0.5
-#include "/programs/blur.glsl"

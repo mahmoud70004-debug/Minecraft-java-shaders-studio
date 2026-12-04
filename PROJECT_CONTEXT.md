@@ -21,7 +21,7 @@
 | Loader | Fabric + **Iris 1.7.2** + **Sodium 0.5.8** (newest Iris for 1.20.4) |
 | Test device | Android phone, **MediaTek Helio G99 / Mali-G57 MC2**, **Mojo Launcher** (MJLauncher) |
 | Renderer | **LTW** first, **Zink legacy** (Mali plugin) second. **Not Holy GL4ES** (GL2-class, breaks Iris packs) |
-| Performance | Must be extremely light on that phone, even when that is hard |
+| Performance | Must be extremely light on that phone, even when that is hard. **Performance vs quality is the top priority** (owner, after v0.2 test) |
 | Scope order | Overworld first. Nether and End later |
 | Add-ons | No Distant Horizons / mod integrations until a stable version |
 | PBR | Not yet; realism through lighting first |
@@ -39,27 +39,33 @@
 
 How each look is produced cheaply: see `docs/ARCHITECTURE.md` §4.
 
-## 4. Engine summary
+## 4. Engine summary (v0.3 "mobile-first")
 
-- Forward rendering only, one `R11F_G11F_B10F` colour target. Vertex-hoisted lighting. No discard in solid terrain.
-- Analytic sky (Rayleigh + Mie + ozone). Constants in `lib/atmosphere.glsl` must match
-  `tools/preview/atmosphere_preview.py`.
-- Shadow pass: depth only, terrain + player, leaves alpha-tested (dappled light).
-- `composite` (1/4 px): sun rays (colortex1.r) + volumetric light (colortex1.g) + bloom seed (colortex2).
-- `composite1` (1/16 px) and `composite2` (1/64 px): blur pyramid (colortex3, colortex4) for bloom and DOF.
-- `final`: DOF, bloom, light colours, exposure (computed in VSH), moonlight shift, ACES, grade, vignette, dither.
-- Three profiles in `shaders.properties`:
+- **Display-direct forward:** every gbuffers program lights + fogs + tonemaps once and writes 8-bit colour
+  (`colortex0` RGBA8). Exposure, white balance, night shift and (1 - fog) are folded into vertex light colours.
+- **CPU sky maths:** custom uniforms in `shaders.properties` (`hxDirect`, `hxAmbSun`, `hxAmbMoon`, `hxSkySun`,
+  `hxSkyMoon`, `hxSky`, `hxDay`) computed from `sunAngle` + `rainStrength`. Must stay in sync with
+  `lib/atmosphere.glsl`. `sunPathRotation` is fixed at -30 (expressions use cos 30° = 0.8660254).
+- Analytic sky (Rayleigh + Mie + ozone); per pixel only in the sky and water reflections, with uniform
+  branches that skip the moon by day / the sun by night.
+- Shadow pass: depth only, terrain + player, leaves alpha-tested (dappled light); grass/flowers/crops removed
+  unless `PLANT_SHADOWS`.
+- `composite` (1/4 px): sun rays (colortex1.r) + light beams (colortex1.g). Off in Lite.
+- `final`: glow + DOF from hardware mipmaps of colortex0, shafts, vertex-measured sun glare, vignette, dither.
+- Three profiles:
 
-| Profile | Shadows | Volumetric light | Sun rays | Bloom | DOF | Shadow map / dist | VL samples |
+| Profile | Shadows | Grass shadows | Sun rays | Light beams | Glow | DOF | Shadow map / dist |
 |---|---|---|---|---|---|---|---|
-| LITE | off | off | on (4) | on | off | 512 / 32 | 3 |
-| BALANCED (default) | on | on | on (6) | on | off | 1024 / 48 | 5 |
-| CINEMATIC | on | on | on (12) | on | on | 2048 / 96 | 10 |
+| LITE | off | off | off (glare only) | off | off | off | — |
+| BALANCED (default) | on | off | on (5) | off | on | off | 1024 / 32 |
+| CINEMATIC | on (soft) | on | on (8) | on (6) | on | on | 1536 / 64 |
 
 - Block ids (`block.properties`): 10001 small plants · 10002 leaves/vines · 10003/10004 tall plant lower/upper ·
   10010 water · 10020 light emitters (masked glow) · 10021 lava.
-- Edition look lives in `src/editions/<id>/shaders/lib/edition.glsl`
-  (`GRADE_CONTRAST`, `GRADE_SATURATION`, `GRADE_TINT`, `SUN_TINT`, `NIGHT_COLOR`).
+- Edition look in `src/editions/<id>/shaders/lib/edition.glsl`
+  (`GRADE_CONTRAST`, `GRADE_SATURATION`, `GRADE_LIFT`, `GRADE_TINT`, `SUN_TINT`, `NIGHT_COLOR`).
+- `tools/build.py --validate` compiles all programs for every profile **plus** extra corner cases
+  (`EXTRA_TESTS`: all off, beams only, every debug view).
 
 ## 5. How to build and publish
 
@@ -85,6 +91,26 @@ git add -A && git commit -m "..." && git push
   compute, SSBO. Validate every profile before publishing.
 
 ## 6. Change log
+
+### v0.3.0 — 2026-12-04 — "mobile-first" rewrite (after first phone test)
+Owner feedback on v0.2.0 (screenshots on the G99): lighting good; shadows only seen in Cinematic; Cinematic
+~10 FPS; Balanced not smooth; shadows too dark; wants more realistic light/rays and a dreamy mood;
+**performance vs quality is the top priority**.
+- **CPU custom uniforms** replace ~20 per-vertex `exp()` (sun/moon transmittance, sky irradiance, fog colour).
+- **Display-direct forward:** tonemap moved into every gbuffers program; colortex0 RGB11F → **RGBA8**.
+- **Blur chain removed** (composite1/2 deleted): glow and DOF now use hardware mipmaps in final.
+- Composite only does sun rays + light beams; disabled completely in Lite.
+- **Sun glare** measured in the final vertex shader (all profiles, even Lite).
+- **Grass/flowers no longer cast shadows** by default (`PLANT_SHADOWS` option; on in Cinematic).
+- Profiles retuned: Balanced = shadows 1024/32 + rays + glow; Cinematic = 1536/64 + beams + DOF; Lite = no passes.
+- **Softer shadows:** AMBIENT_GAIN 1.2 → 1.7, AMBIENT_DESAT 0.35 → 0.50, ground bounce 0.10 → 0.25,
+  vanilla AO kept at 70 %, display-space film lift (`GRADE_LIFT` 0.025). Pure saturation 1.10 → 1.06.
+- Moon halo drawn in the sky shader; scotopic shift folded into vertex light (torches keep colour).
+- Fewer varyings (foliage glow is a scalar; fog pre-multiplied). Water waves 4 → 3 octaves.
+- `sunPathRotation` option removed (fixed -30).
+- New debug view 5 "Shadows only". Build validation covers extra option combinations.
+- Unknown: why v0.2 Balanced showed no shadows on the phone (code path identical to Cinematic). Asked owner to
+  check with Debug View 5.
 
 ### v0.2.0 — 2026-12-04
 - **Renamed** OptiShade → **Harvex Shaders**; edition is now **Harvex Pure**. Macro guards `OS_*` → `HX_*`.
@@ -113,7 +139,9 @@ git add -A && git commit -m "..." && git push
 
 ## 7. Status and next steps
 
-- **Not yet tested on the phone.** First job: owner runs `docs/TESTING.md` and sends FPS + screenshots + log.
+- v0.2.0 was tested once on the phone (see v0.3.0 notes). **v0.3.0 is not yet tested.** Next: owner sends FPS for
+  OFF / Lite / Balanced / Cinematic, a Balanced screenshot with Debug View 5, and `latest.log` if the pack fails.
+- Biggest new risk: custom uniform expressions (only checked by reading the OptiFine/Iris docs, not in-game).
 - Known risks: LTW has incomplete GL 3.2 on GLES 3.0; Iris entity-model glitches reported on some phones
   (MojoLauncher issue #72). Shader has no explicit precision qualifiers (MobileGlues may need them).
 - Next ideas after testing: tune VL/bloom strength from screenshots; cheap screen-space water reflections;

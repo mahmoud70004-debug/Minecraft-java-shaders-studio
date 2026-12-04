@@ -32,7 +32,6 @@ Read FPS after standing still for **15 seconds**, in case A:
 | Shaders OFF | |
 | Harvex — Lite | |
 | Harvex — Balanced | |
-| Harvex — Balanced, Light Beams OFF | |
 | Harvex — Cinematic | |
 
 > Phones slow down when hot. Measure with a cool phone, not on the charger.
@@ -45,14 +44,16 @@ Read FPS after standing still for **15 seconds**, in case A:
   - **Light only** — lighting and shadows without textures
   - **Light beams** — the volumetric light mask only
   - **Glow** — the bloom image only
+  - **Shadows only** — white = sun, black = shadow. Use this to check that shadows work in Balanced
 
 ## 4. Report template (copy and send)
 
 ```
-Build: Harvex Pure v0.2.0
+Build: Harvex Pure v0.3.0
 Renderer: LTW / Zink
 Resolution scale: __%   Render distance: __
-FPS — OFF: __ | Lite: __ | Balanced: __ | Balanced no beams: __ | Cinematic: __
+FPS — OFF: __ | Lite: __ | Balanced: __ | Cinematic: __
+Shadows visible in Balanced? yes/no (Debug View = Shadows only)
 Works? yes/no  — if no: (attach latest.log)
 Visual problems: (with screenshots A–F)
 Look compared to the references:

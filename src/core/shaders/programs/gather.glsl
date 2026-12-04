@@ -2,10 +2,10 @@
  * Harvex Shaders — "gather" pass (composite, 0.5 x 0.5 viewport = 1/4 of the pixels).
  * (c) 2026 Pottsfield Studio. All rights reserved.
  *
- * ONE low-resolution pass does three jobs, so the expensive memory traffic happens once:
+ * ONE low-resolution pass does both light-shaft jobs (depth + shadow map reads only, no colour):
  *   R  (colortex1.r)  screen-space sun shafts   — depth-only march towards the sun
  *   G  (colortex1.g)  volumetric light          — shadow-map march through the air
- *   colortex2         2x downsampled HDR colour  — seed of the bloom / depth-of-field chain
+ * Bloom and depth of field no longer need passes: final reads hardware mipmaps of colortex0.
  */
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
@@ -34,7 +34,6 @@ void main() {
 #ifdef FSH
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
-uniform sampler2D colortex0;
 #ifdef VL_ENABLED
 uniform sampler2DShadow shadowtex0;
 #endif
@@ -78,18 +77,7 @@ void main() {
     }
 #endif
 
-    vec3 down = vec3(0.0);
-#ifdef BLUR_CHAIN
-    vec2 t = 1.0 / vec2(viewWidth, viewHeight);
-    down = texture2D(colortex0, texcoord + vec2(-t.x, -t.y)).rgb
-         + texture2D(colortex0, texcoord + vec2( t.x, -t.y)).rgb
-         + texture2D(colortex0, texcoord + vec2(-t.x,  t.y)).rgb
-         + texture2D(colortex0, texcoord + vec2( t.x,  t.y)).rgb;
-    down = min(down * 0.25, vec3(256.0));     // tame single-pixel fireflies
-#endif
-
-    /* RENDERTARGETS: 1,2 */
+    /* RENDERTARGETS: 1 */
     gl_FragData[0] = vec4(rays, vl, 0.0, 1.0);
-    gl_FragData[1] = vec4(down, 1.0);
 }
 #endif
