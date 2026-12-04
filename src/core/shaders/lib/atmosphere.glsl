@@ -1,13 +1,13 @@
 /*
- * OptiShade — analytic single-scatter atmosphere ("Pure Sky").
+ * Harvex — analytic single-scatter atmosphere ("Pure Sky").
  * (c) 2026 Pottsfield Studio. All rights reserved.
  *
  * Closed-form: no ray marching, no LUT textures, no extra passes.
  * Rayleigh + Mie + ozone extinction with a Kasten-style airmass approximation.
  * Tuned offline with tools/preview/atmosphere_preview.py — keep constants in sync.
  */
-#ifndef OS_ATMOSPHERE
-#define OS_ATMOSPHERE
+#ifndef HX_ATMOSPHERE
+#define HX_ATMOSPHERE
 
 const vec3  TAU_R = vec3(0.0465, 0.1083, 0.2650);  // zenith Rayleigh optical depth
 const vec3  TAU_M = vec3(0.0210);                   // zenith Mie optical depth
@@ -15,9 +15,9 @@ const vec3  TAU_O = vec3(0.0200, 0.0560, 0.0020);   // ozone (Chappuis band) —
 const vec3  TAU_T = TAU_R + TAU_M;                  // scattering
 const vec3  TAU_E = TAU_T + TAU_O;                  // extinction on the light path
 const float SUN_ILLUM  = 30.0;
-const float MOON_ILLUM = 30.0 * 0.0045;
-const vec3  MOON_TINT  = vec3(0.80, 0.90, 1.15);
-const vec3  NIGHT_FLOOR = vec3(0.0012, 0.0016, 0.0026);
+const float MOON_ILLUM = 30.0 * 0.0100 * MOON_BRIGHTNESS;
+const vec3  MOON_TINT  = vec3(0.62, 0.80, 1.30);
+const vec3  NIGHT_FLOOR = vec3(0.0010, 0.0018, 0.0042);
 const float MIE_G = 0.80;
 const float MULTI_SCATTER = 0.55;
 const float SKY_GAIN = 2.0;

@@ -1,65 +1,94 @@
-# OptiShade — معمارية المحرك
+# Harvex Shaders — Engine Architecture
 
-> المحرك مشترك بين كل الإصدارات. الإصدار (Pure وغيره) بيغيّر **الشكل** بس: ملف `edition.glsl` وملف الخصائص، وأحيانًا تأثير خاص بيه. الأداء ثابت في كل الإصدارات.
+> One engine is shared by every edition. An edition (Pure, and later others) only changes the **look**:
+> its `edition.glsl`, optionally its `shaders.properties`, and sometimes one special effect.
+> Performance rules are the same for every edition.
 
-## 1. القيود الحقيقية للجهاز المرجعي
+## 1. Real limits of the reference device
 
-| العنصر | القيمة | تأثيرها على التصميم |
+| Part | Value | What it means for the design |
 |---|---|---|
-| المعالج | Helio G99 (2×A76 + 6×A55) | الـ CPU هو عنق الزجاجة: Java + طبقة الترجمة + عدد الـ draw calls |
-| كارت الشاشة | Mali-G57 MC2 (Valhall، tile-based) | الـ bandwidth أغلى من الحسابات. كل pass على الشاشة كلها مكلف جدًا |
-| الـ API | OpenGL 3.2 مترجم إلى GLES 3.x (LTW / MobileGlues) | ممنوع compute shaders و SSBO و image load/store و textureGather |
-| الإصدار | Iris 1.7.2 + Sodium 0.5.8 على 1.20.4 | آخر إصدار Iris متاح للنسخة دي |
+| CPU | Helio G99 (2×A76 + 6×A55) | The CPU is the bottleneck: Java + the GL translation layer + draw calls |
+| GPU | Mali-G57 MC2 (Valhall, tile-based) | Memory bandwidth costs more than math. Every full-screen pass is expensive |
+| API | OpenGL 3.2 translated to GLES 3.x (LTW / Zink) | No compute shaders, SSBOs, image load/store or `textureGather` |
+| Mod versions | Iris 1.7.2 + Sodium 0.5.8 on 1.20.4 | Newest Iris available for this game version |
 
-## 2. قواعد الأداء (إلزامية لكل كود جديد)
+## 2. Performance rules (required for all new code)
 
-1. **Forward فقط:** مفيش G-buffer ولا deferred pass. كل بكسل بيتلوّن مرة واحدة ويتكتب مرة واحدة في target واحد بصيغة `R11F_G11F_B10F` (4 بايت).
-2. **إضاءة محسوبة في الـ Vertex shader (Vertex-hoisted lighting):** ألوان الشمس والسماء والمشاعل والضباب كلها بتتحسب لكل vertex. وجوه البلوكات مسطحة وعرضها بلوك واحد، فالنتيجة مطابقة بصريًا للحساب لكل بكسل. الـ fragment shader للتضاريس = قراءة texture واحدة + قراءة ظل واحدة بس.
-3. **مفيش `discard` في التضاريس الصلبة:** البرنامج `gbuffers_terrain_solid` بيحافظ على early-Z، وده مهم جدًا لكروت الموبايل.
-4. **الظلال:** shadow map واحدة مع distortion و hardware PCF (قراءة واحدة = فلترة 2×2 مجانية). تحويل الإحداثيات لفضاء الظل والـ normal-offset bias بيتعملوا في الـ vertex. وكمان `shadowDistanceRenderMul = 1` عشان يترسم في الظل بس الـ chunks اللي جوه مسافة الظلال، ومفيش entities في الظل (ما عدا اللاعب).
-5. **أشعة الشمس (God rays) بربع عدد البكسلات:** `scale.composite=0.5`. الـ pass ده بيقرأ الـ depth بس ويكتب قناة 8-bit واحدة. اللون بيتضاف في الـ final.
-6. **التعريض التلقائي (auto-exposure) من غير pass إضافي:** بيتحسب في الـ vertex shader بتاع final (٤ vertices بس)، من `eyeBrightnessSmooth` ونموذج السماء التحليلي.
-7. **سماء تحليلية من غير ray marching ولا LUT:** Rayleigh + Mie + أوزون بمعادلات مغلقة. السماء بتترسم بهندسة السماء العادية نفسها ("sky cone"). مفيش pass على الشاشة كلها للسماء.
-8. **أي ميزة تقيلة لازم يبقى ليها مفتاح** يقفلها بالكامل (`program.X.enabled`)، مش مجرد تخفيف لجودتها.
+1. **Forward only.** No G-buffer and no deferred pass. Each pixel is shaded once and written once into one
+   `R11F_G11F_B10F` target (4 bytes).
+2. **Vertex-hoisted lighting.** Sun, sky, torch and fog colours are computed per vertex. Block faces are flat
+   and one block wide, so the result looks the same as per-pixel. The terrain fragment shader is one texture
+   read + one shadow read.
+3. **No `discard` in solid terrain.** `gbuffers_terrain_solid` keeps early-Z, which is very important on mobile GPUs.
+4. **Shadows.** One distorted shadow map with hardware PCF (one read = free 2×2 filter). Shadow-space transform
+   and normal-offset bias are done in the vertex shader. `shadowDistanceRenderMul = 1` draws only chunks inside
+   the shadow distance. No entities in the shadow pass (player only). Leaves are alpha-tested in the shadow pass,
+   which gives dappled sunlight under trees for free.
+5. **One low-resolution "gather" pass** (`scale.composite=0.5`, 1/4 of the pixels) does three jobs at once:
+   screen-space sun rays, shadow-mapped volumetric light, and the first bloom downsample.
+6. **Blur pyramid at 1/16 and 1/64 pixels.** Two tiny passes give a wide, soft glow. Depth of field reuses
+   the same blur levels — no extra pass.
+7. **Auto-exposure without a pass.** Computed in the final vertex shader (4 vertices) from `eyeBrightnessSmooth`
+   and the analytic sky model. The focus distance for DOF comes from `centerDepthSmooth` the same way.
+8. **Analytic sky.** Rayleigh + Mie + ozone in closed form, drawn on the vanilla sky geometry. No ray marching, no LUT.
+9. **Every heavy feature has a switch** that removes it completely (`program.X.enabled`), not just a quality slider.
 
-## 3. ترتيب الـ Passes (بروفايل BALANCED)
+## 3. Pass order (BALANCED profile)
 
 ```
-shadow       (depth فقط، 1024², 48 بلوك، تضاريس + اللاعب)          ← بيتشال بالكامل في LITE
-gbuffers_*   (forward: السماء ← التضاريس ← الكيانات ← الماء/الزجاج ← السحب/المطر)
-composite    (أشعة الشمس @ 0.5×0.5 viewport، قراءة depth فقط)     ← بيتشال بالكامل في LITE
-final        (لون الأشعة + التعريض + ACES + التدريج + vignette + dither)
+shadow      depth only, 1024², 48 blocks, terrain + player          (removed in LITE)
+gbuffers_*  forward: sky -> terrain -> entities -> water/glass -> clouds/weather
+composite   @ 1/4 pixels: sun rays (R) + volumetric light (G) + bloom seed (colortex2)
+composite1  @ 1/16 pixels: blur level 2 (colortex3)
+composite2  @ 1/64 pixels: blur level 3 (colortex4)
+final       DOF, bloom, light colours, exposure, moonlight shift, ACES, grade, vignette, dither
 ```
 
-إجمالي الـ passes على الشاشة كلها: **1.25** (composite بربع المساحة + final).
+Full-screen equivalent work: about **1.33 passes** (0.25 + 0.0625 + 0.016 + final).
 
-## 4. الملفات
+## 4. How the reference looks are made (cheap tricks)
 
-| الملف | الدور |
+| Look in the references | Trick | Cost |
+|---|---|---|
+| Glowing back-lit grass and leaves | Foliage translucency: forward-scatter lobe `dot(view, light)^4`, computed per vertex, filtered twice by the leaf colour, masked by the shadow map | ~3 ALU per pixel |
+| Sun beams between bamboo / trees | Volumetric light: 5 shadow-map taps per pixel at 1/4 resolution, linear march in shadow space (affine, so only 2 matrix multiplies) | ~1/4 × 5 taps |
+| Bright halo around the sun | Screen-space sun rays on depth only | ~1/4 × 6 taps |
+| Soft glow on bright areas | 3-level blur pyramid | ~0.08 pass |
+| Warm, sunny shadows | Warm ground bounce added to ambient (`direct × sky² × 0.1`) | per vertex |
+| Dappled light under trees and glass roofs | Leaves alpha-tested in the shadow pass; glass not in shadow pass | free |
+| Deep blue night, glowing moon | Brighter blue moonlight, scotopic colour shift in final (dark pixels only, torches keep colour), moon drawn bright enough to bloom | free |
+| Background softness | DOF from the blur pyramid, auto-focus (CINEMATIC only) | ~free |
+
+## 5. Files
+
+| File | Role |
 |---|---|
-| `lib/settings.glsl` | كل خيارات المستخدم (Iris بيقراها وبيعمل منها قائمة الإعدادات) |
-| `lib/atmosphere.glsl` | نموذج السماء والإضاءة الطبيعية. **متزامن** مع `tools/preview/atmosphere_preview.py` |
-| `lib/lighting.glsl` | ألوان الشمس/القمر/السماء لكل frame، ومنحنى المشاعل |
-| `lib/shadows.glsl` | الـ distortion والـ bias والـ PCF |
-| `lib/fog.glsl` | الضباب الجوي، وضباب الماء والحمم والثلج |
-| `programs/forward.glsl` | التضاريس والكيانات واليد والماء (حسب الـ defines) |
-| `programs/sky.glsl` | السماء + قرص الشمس + النجوم |
-| `programs/godrays.glsl` | قناع أشعة الشمس |
-| `programs/final.glsl` | الصورة النهائية |
-| `block.properties` | أرقام البلوكات (نباتات، أوراق، ماء، بلوكات مضيئة) |
+| `lib/settings.glsl` | All user options (Iris reads them to build the settings menu) |
+| `lib/atmosphere.glsl` | Sky and natural light model. **Keep in sync** with `tools/preview/atmosphere_preview.py` |
+| `lib/lighting.glsl` | Per-frame sun/moon/sky colours, torch curve |
+| `lib/shadows.glsl` | Distortion, bias, PCF |
+| `lib/fog.glsl` | Air haze, water/lava/snow fog |
+| `lib/edition.glsl` | Look parameters (grade, sun tint, night colour). Editions override this file |
+| `programs/forward.glsl` | Terrain, entities, hand, water (selected by defines) |
+| `programs/sky.glsl` | Sky, sun disc, stars |
+| `programs/gather.glsl` | Low-resolution sun rays + volumetric light + bloom seed |
+| `programs/blur.glsl` | One blur pyramid level |
+| `programs/final.glsl` | Final image |
+| `block.properties` | Block ids (plants, leaves, water, light sources) |
 
-## 5. إضافة إصدار جديد
+## 6. Adding a new edition
 
 ```
 src/editions/<id>/edition.json
-src/editions/<id>/shaders/lib/edition.glsl       ← التدريج اللوني والهوية
-src/editions/<id>/shaders/shaders.properties     ← (اختياري) بروفايلات مختلفة
+src/editions/<id>/shaders/lib/edition.glsl       <- colour grade and identity
+src/editions/<id>/shaders/shaders.properties     <- (optional) different profiles
 ```
 
-أي ملف في الـ overlay بيستبدل الملف اللي بنفس الاسم في الـ core. وأمر `python3 tools/build.py` بيبني كل الإصدارات مرة واحدة.
+Any overlay file replaces the core file with the same path. `python3 tools/build.py` builds all editions.
 
-## 6. معروف ومؤجل (v0.1)
+## 7. Known and deferred
 
-- النذر والإند بيستخدموا إضاءة العالم الأساسي مؤقتًا (مؤجل حسب الخطة).
-- مفيش انعكاسات SSR ولا bloom لحد ما نقيس الأداء الحقيقي على الجهاز.
-- مفيش دعم PBR ولا Distant Horizons.
+- Nether and End use the overworld lighting for now.
+- No screen-space reflections yet (water reflects the analytic sky only).
+- No PBR and no Distant Horizons until a stable version.

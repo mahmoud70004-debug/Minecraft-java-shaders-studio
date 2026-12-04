@@ -1,6 +1,6 @@
-// OptiShade — wind animation (vertex only). (c) 2026 Pottsfield Studio. All rights reserved.
-#ifndef OS_WAVING
-#define OS_WAVING
+// Harvex — wind animation (vertex only). (c) 2026 Pottsfield Studio. All rights reserved.
+#ifndef HX_WAVING
+#define HX_WAVING
 
 vec3 waveOffset(vec3 worldPos, float amp) {
     float t  = frameTimeCounter * 1.6;

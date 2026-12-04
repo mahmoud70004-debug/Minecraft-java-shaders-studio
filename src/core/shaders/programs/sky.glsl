@@ -1,5 +1,5 @@
 /*
- * OptiShade — procedural sky (gbuffers_skybasic).
+ * Harvex — procedural sky (gbuffers_skybasic).
  * (c) 2026 Pottsfield Studio. All rights reserved.
  *
  * The vanilla sky disc only covers the sky down to ~2 degrees above the horizon.
@@ -49,7 +49,7 @@ void main() {
     if (stageType > 1.5) discard;
     vec4 outCol;
     if (stageType > 0.5) {
-        outCol = vec4(toLinear(vColor.rgb) * (0.04 * STAR_BRIGHTNESS), vColor.a);
+        outCol = vec4(toLinear(vColor.rgb) * (0.30 * STAR_BRIGHTNESS), vColor.a);
     } else {
         vec3 dir = normalize(playerPosV);
         vec3 col = skyRadiance(dir, sunDirV);

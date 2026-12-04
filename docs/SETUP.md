@@ -1,0 +1,74 @@
+# Harvex Shaders — Exact Setup for Mojo Launcher (Android)
+
+Reference phone: MediaTek **Helio G99** / **Mali-G57 MC2**. Follow the steps in order. Change one thing at a time.
+
+## 1. Download
+
+Direct link (always the newest build):
+**https://mahmoud70004-debug.github.io/Minecraft-java-shaders-studio/**
+
+Do **not** unzip the file. Put the `.zip` as it is into the `shaderpacks` folder.
+
+## 2. Launcher (Mojo Launcher / MJLauncher)
+
+| Setting | Value | Why |
+|---|---|---|
+| Version | **Fabric 1.20.4** (Fabric Loader 0.15 or newer) | Iris 1.7.2 is the newest Iris for 1.20.4 |
+| Renderer | **LTW** first | Made for shader mods. Needs OpenGL 3.2 for Iris |
+| Renderer (if LTW fails) | **Zink (legacy)** via the Mali plugin | Second choice for Mali GPUs |
+| Renderer — do NOT use | **Holy GL4ES** | Old OpenGL 2-class layer. Iris shader packs fail or show black / white screens |
+| Memory (RAM) | **2048 MB** on a 6 GB phone, **3072 MB** on an 8 GB phone | Too much makes Android kill the game |
+| Resolution scale | **60 %** to start (try 50–75 %) | The biggest FPS setting. Shaders cost per pixel |
+| Other renderer / driver options | Leave default | Fewer variables while testing |
+
+Use **one** renderer per test. If you switch renderer, restart the launcher.
+
+## 3. Mods folder — exactly these
+
+Required:
+- **Fabric API** (for 1.20.4)
+- **Sodium 0.5.8**
+- **Iris 1.7.2**
+
+Optional (CPU savers, add one at a time and test): FerriteCore, ModernFix, ImmediatelyFast, EntityCulling, Lithium.
+
+Do **NOT** install: OptiFine / OptiFabric, Embeddium, Rubidium, Oculus, any other renderer mod, any other shader
+mod, Distant Horizons, Bobby. They conflict with Sodium + Iris.
+
+## 4. In-game video settings
+
+| Setting | Value |
+|---|---|
+| Render distance | **6** (try 8 later) |
+| Simulation distance | **5** |
+| Graphics | Fancy (needed for leaves to cast dappled shadows) |
+| Smooth lighting | On |
+| Clouds | Fast |
+| Particles | Decreased |
+| Entity shadows | Off |
+| Max framerate | Unlimited |
+| VSync | Off |
+| Biome blend | 1 or 3 |
+
+Sodium options → Performance: leave defaults.
+
+## 5. Shader settings
+
+Video Settings → Shader Packs → **Harvex Pure** → Shader Pack Settings → **Profile**:
+
+| Profile | Use it when | What is on |
+|---|---|---|
+| **Lite** | You need FPS | Sun rays + glow + leaf glow. No shadows |
+| **Balanced** | Default for the G99 | Everything except focus blur |
+| **Cinematic** | Screenshots only | Big shadows, more beams, focus blur |
+
+If Balanced is too slow, first turn **Light Beams** off, then lower **Shadow Distance** to 32, then use Lite.
+
+## 6. If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| Black / white screen or "shader failed" | Make sure the renderer is **LTW** (not Holy GL4ES). Then try Zink. Send `logs/latest.log` |
+| Game crashes at start | Lower RAM by 512 MB. Remove optional mods |
+| Strange entity models | Known Iris issue on some phones. Try the other renderer and report it |
+| Very low FPS after some minutes | Phone is hot (thermal throttling). Test with a cool phone, not on charger |

@@ -1,9 +1,9 @@
 /*
- * OptiShade — aerial perspective + medium fog, evaluated per vertex.
+ * Harvex — aerial perspective + medium fog, evaluated per vertex.
  * (c) 2026 Pottsfield Studio. All rights reserved.
  */
-#ifndef OS_FOG
-#define OS_FOG
+#ifndef HX_FOG
+#define HX_FOG
 
 void computeFog(vec3 playerPos, vec3 sunDir, vec3 ambient, float borderFog, out vec3 fogCol, out float fogAmt) {
     float dist = length(playerPos);

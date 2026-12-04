@@ -1,5 +1,5 @@
 /*
- * OptiShade — shadow pass. Only depth matters; a constant colour is written so Iris'
+ * Harvex — shadow pass. Only depth matters; a constant colour is written so Iris'
  * automatic compatibility alpha test can never discard on undefined data.
  * (c) 2026 Pottsfield Studio. All rights reserved.
  */

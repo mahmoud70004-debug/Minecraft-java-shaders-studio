@@ -1,6 +1,6 @@
-// OptiShade — filmic tonemap (ACES RRT+ODT fit, S. Hill). (c) 2026 Pottsfield Studio. All rights reserved.
-#ifndef OS_TONEMAP
-#define OS_TONEMAP
+// Harvex — filmic tonemap (ACES RRT+ODT fit, S. Hill). (c) 2026 Pottsfield Studio. All rights reserved.
+#ifndef HX_TONEMAP
+#define HX_TONEMAP
 
 vec3 tonemapACES(vec3 c) {
     const mat3 ACES_IN  = mat3(0.59719, 0.07600, 0.02840,

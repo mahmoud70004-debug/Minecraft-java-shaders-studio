@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-OptiShade build tool — (c) 2026 Pottsfield Studio. All rights reserved.
+Harvex build tool — (c) 2026 Pottsfield Studio. All rights reserved.
 
 Assembles shader packs from the shared core + an edition overlay, validates every
 program with glslang under every profile, and writes installable zips to dist/.
@@ -169,11 +169,13 @@ def validate(stage_dir: Path, glslang: str) -> int:
 
 # --------------------------------------------------------------------------- main
 def main():
-    ap = argparse.ArgumentParser(description="Build OptiShade shader packs")
+    ap = argparse.ArgumentParser(description="Build Harvex shader packs")
     ap.add_argument("editions", nargs="*", help="edition ids (default: all)")
     ap.add_argument("--validate", action="store_true", help="compile-check all programs with glslang")
     ap.add_argument("--glslang", help="path to glslangValidator")
     ap.add_argument("--no-zip", action="store_true")
+    ap.add_argument("--publish", action="store_true",
+                    help="copy zips to docs/download/ and rebuild docs/index.html (GitHub Pages download site)")
     args = ap.parse_args()
 
     editions = args.editions or sorted(p.name for p in EDITIONS.iterdir() if (p / "edition.json").exists())
@@ -183,6 +185,7 @@ def main():
         return 2
 
     total_err = 0
+    built = []
     for ed in editions:
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / ed
@@ -196,10 +199,72 @@ def main():
                 zp = DIST / f"{name}-v{meta['version']}-mc{meta['minecraft']}.zip"
                 zip_dir(stage, zp)
                 log(f"  → {zp.relative_to(ROOT)} ({zp.stat().st_size // 1024} KB)")
+                built.append((meta, zp))
     if total_err:
         log(f"\n{total_err} program(s) failed to compile")
         return 1
+    if args.publish and built:
+        publish(built)
     return 0
+
+
+PAGES = ROOT / "docs"
+
+
+def publish(built):
+    """Copy zips into docs/download/ (served by GitHub Pages) and rebuild the download page."""
+    dl = PAGES / "download"
+    dl.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for meta, zp in built:
+        name = meta["name"].replace(" ", "-")
+        latest = f"{name}-latest-mc{meta['minecraft']}.zip"
+        shutil.copy(zp, dl / zp.name)
+        shutil.copy(zp, dl / latest)
+        log(f"  ⇪ published docs/download/{zp.name} + {latest}")
+        rows.append(
+            f'<div class="card"><h2>{meta["name"]} <span>v{meta["version"]}</span></h2>'
+            f'<p>{meta["description"]}</p>'
+            f'<p class="meta">Minecraft {meta["minecraft"]} · {meta["loader"]} · {zp.stat().st_size // 1024} KB</p>'
+            f'<a class="btn" href="download/{latest}" download>Download latest</a> '
+            f'<a class="alt" href="download/{zp.name}" download>v{meta["version"]} (fixed link)</a></div>'
+        )
+    html = INDEX_TEMPLATE.replace("{{CARDS}}", "\n".join(rows))
+    (PAGES / "index.html").write_text(html, encoding="utf-8")
+    (PAGES / ".nojekyll").write_text("", encoding="utf-8")
+
+
+INDEX_TEMPLATE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harvex Shaders — Download</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0d1320;color:#e8ecf3}
+header{padding:40px 20px 24px;text-align:center;background:linear-gradient(180deg,#f2a65a33,#0d1320)}
+h1{margin:0;font-size:2.2em;letter-spacing:.04em}header p{opacity:.8}
+main{max-width:720px;margin:auto;padding:0 16px 40px}
+.card{background:#172033;border-radius:14px;padding:20px;margin:18px 0}
+.card h2{margin:0 0 6px}.card h2 span{font-size:.6em;opacity:.7}
+.meta{font-size:.85em;opacity:.7}
+.btn{display:inline-block;background:#f2a65a;color:#1a1206;font-weight:700;padding:14px 22px;border-radius:10px;text-decoration:none}
+.alt{color:#9fc3ff;margin-left:10px}
+ol{line-height:1.7}code{background:#0006;padding:1px 5px;border-radius:4px}
+footer{text-align:center;font-size:.8em;opacity:.6;padding:20px}
+</style></head><body>
+<header><h1>Harvex Shaders</h1><p>Cinematic light. Phone-class cost.</p></header>
+<main>
+{{CARDS}}
+<div class="card"><h2>How to install</h2><ol>
+<li>Mojo Launcher: <b>Fabric 1.20.4</b>, renderer <b>LTW</b> (or Zink on Mali). Not Holy GL4ES.</li>
+<li>Mods: <b>Fabric API</b>, <b>Sodium 0.5.8</b>, <b>Iris 1.7.2</b>. Nothing else is needed.</li>
+<li>Put the zip (do not unzip) into <code>.minecraft/shaderpacks/</code>.</li>
+<li>Video Settings &rarr; Shader Packs &rarr; Harvex &rarr; Profile <b>Balanced</b>.</li>
+</ol><p><a class="alt" href="https://github.com/mahmoud70004-debug/Minecraft-java-shaders-studio/blob/HEAD/docs/SETUP.md">Full setup guide</a></p></div>
+</main>
+<footer>Copyright &copy; 2026 Pottsfield Studio. All rights reserved. Do not re-upload.<br>
+Not affiliated with Mojang, Microsoft, Iris or Sodium.</footer>
+</body></html>
+"""
 
 
 if __name__ == "__main__":

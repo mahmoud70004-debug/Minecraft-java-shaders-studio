@@ -1,4 +1,4 @@
-// OptiShade — unlit / glowing passes (spider eyes, enchant glint, beacon beam, block breaking).
+// Harvex — unlit / glowing passes (spider eyes, enchant glint, beacon beam, block breaking).
 // (c) 2026 Pottsfield Studio. All rights reserved.
 // Define EMISSION_GAIN (float) before including. RAW_OUTPUT keeps the texture untouched (multiplicative blends).
 #include "/lib/common.glsl"

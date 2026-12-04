@@ -1,6 +1,6 @@
-// OptiShade — shared uniform declarations. (c) 2026 Pottsfield Studio. All rights reserved.
-#ifndef OS_UNIFORMS
-#define OS_UNIFORMS
+// Harvex — shared uniform declarations. (c) 2026 Pottsfield Studio. All rights reserved.
+#ifndef HX_UNIFORMS
+#define HX_UNIFORMS
 
 uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;

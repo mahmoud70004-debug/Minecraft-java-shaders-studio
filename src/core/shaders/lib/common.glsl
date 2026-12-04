@@ -1,6 +1,6 @@
-// OptiShade — math helpers. (c) 2026 Pottsfield Studio. All rights reserved.
-#ifndef OS_COMMON
-#define OS_COMMON
+// Harvex — math helpers. (c) 2026 Pottsfield Studio. All rights reserved.
+#ifndef HX_COMMON
+#define HX_COMMON
 
 #define PI 3.14159265
 #define sat(x) clamp(x, 0.0, 1.0)

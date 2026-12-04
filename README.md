@@ -1,38 +1,43 @@
-# OptiShade
+# Harvex Shaders
 
-**Cinematic lighting at mobile-class cost.** A family of Minecraft Java shader packs by **Pottsfield Studio** —
-each edition has its own visual identity, all of them share one ultra-light rendering engine.
+**Cinematic light. Phone-class cost.** A family of Minecraft Java shader packs by **Pottsfield Studio**.
+Each edition has its own look; all editions share one ultra-light rendering engine.
+
+### ⬇ Download: https://mahmoud70004-debug.github.io/Minecraft-java-shaders-studio/
 
 | Edition | Status | Look |
 |---|---|---|
-| **OptiShade Pure** | v0.1.0 — first test build | Physically-motivated sun, sky and atmosphere |
+| **Harvex Pure** | v0.2.0 — test build | Golden realism: warm sun, glowing leaves, light beams, deep blue moonlit nights |
 
 **Target:** Minecraft **1.20.4** · Fabric · **Iris 1.7.2** + **Sodium 0.5.8**
-**Reference device:** MediaTek Helio G99 (Mali-G57 MC2) via Mojo Launcher on Android.
+**Reference device:** MediaTek Helio G99 (Mali-G57 MC2), Mojo Launcher on Android, renderer LTW.
 
 ## Repository layout
 
 ```
 src/core/shaders/        shared engine: libs, programs, shaders.properties, block ids, lang
 src/editions/<id>/       edition.json + shaders/ overlay (only what differs per edition)
-tools/build.py           assembles, validates (glslang, every profile) and zips packs → dist/
+tools/build.py           assembles, validates (glslang, every profile), zips, publishes to docs/download/
 tools/preview/           offline NumPy preview of the sky/lighting model (no GPU needed)
-docs/                    architecture, performance rules, mobile testing protocol (Arabic)
+docs/                    GitHub Pages site (index.html + download/) and all documentation
+docs/references/         the visual target images
+PROJECT_CONTEXT.md       full project context + change log (read this first in a new session)
 ```
 
 ## Build
 
 ```bash
-python3 tools/build.py              # → dist/OptiShade-Pure-v0.1.0-mc1.20.4.zip
-python3 tools/build.py --validate   # + compile-check every program (needs glslang-tools)
+python3 tools/build.py                       # -> dist/Harvex-Pure-v0.2.0-mc1.20.4.zip
+python3 tools/build.py --validate            # + compile-check every program (needs glslang-tools)
+python3 tools/build.py --validate --publish  # + copy to docs/download/ and rebuild the download page
 ```
-
-Copy the zip into `.minecraft/shaderpacks/` and select it in *Video Settings → Shader Packs*.
 
 ## Docs
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine design and performance budget
-- [docs/TESTING.md](docs/TESTING.md) — phone setup (Mojo Launcher) and test report template
+- [docs/SETUP.md](docs/SETUP.md) — exact Mojo Launcher, renderer, mods and video settings
+- [docs/TESTING.md](docs/TESTING.md) — fixed test scenes and report template
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine design and performance rules
+- [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — everything needed to continue the project
 
 ---
 Copyright © 2026 Pottsfield Studio. All rights reserved. See [LICENSE](LICENSE).

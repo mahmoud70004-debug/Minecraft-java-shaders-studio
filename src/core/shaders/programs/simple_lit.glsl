@@ -1,5 +1,5 @@
 /*
- * OptiShade — light-map lit geometry without normals/shadows:
+ * Harvex — light-map lit geometry without normals/shadows:
  * particles (textured / textured_lit), rain & snow (WEATHER), clouds (CLOUDS).
  * (c) 2026 Pottsfield Studio. All rights reserved.
  */

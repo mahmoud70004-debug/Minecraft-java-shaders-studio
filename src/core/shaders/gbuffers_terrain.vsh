@@ -1,5 +1,5 @@
 #version 120
-// OptiShade (c) 2026 Pottsfield Studio. All rights reserved.
+// Harvex Shaders (c) 2026 Pottsfield Studio. All rights reserved.
 #define VSH
 #define TERRAIN
 #include "/programs/forward.glsl"

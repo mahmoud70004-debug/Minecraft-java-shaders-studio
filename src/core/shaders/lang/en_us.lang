@@ -1,62 +1,79 @@
-# OptiShade — English labels. (c) 2026 Pottsfield Studio. All rights reserved.
+# Harvex Shaders - English labels. (c) 2026 Pottsfield Studio. All rights reserved.
+# Rule: short, simple English only.
 
 profile=Profile
-profile.comment=LITE: no shadow pass, maximum FPS. BALANCED: recommended for phones. CINEMATIC: high-end look.
+profile.comment=Lite: fastest, no shadows. Balanced: best for phones. Cinematic: best look, slow.
 profile.LITE=§aLite
 profile.BALANCED=§eBalanced
 profile.CINEMATIC=§6Cinematic
 
 screen.LIGHTING=Lighting
 screen.SHADOWS_SCREEN=Shadows
-screen.ATMOSPHERE=Sky & Atmosphere
-screen.NATURE=Nature
+screen.ATMOSPHERE=Sky and Air
+screen.NATURE=Plants
 screen.WATER=Water
 screen.CAMERA=Camera
 screen.DEBUG=Debug
 
-option.SUN_STRENGTH=Sunlight Strength
-option.AMBIENT_STRENGTH=Skylight Strength
-option.TORCH_STRENGTH=Torch Light Strength
+option.SUN_STRENGTH=Sun Light
+option.AMBIENT_STRENGTH=Sky Light
+option.TORCH_STRENGTH=Torch Light
 option.EMISSIVE_STRENGTH=Glowing Blocks
-option.MIN_LIGHT=Cave Minimum Light
-option.MIN_LIGHT.comment=Raise if caves are too dark to play.
+option.MIN_LIGHT=Cave Light
+option.MIN_LIGHT.comment=Make this higher if caves are too dark.
+option.FOLIAGE_GLOW=Leaf Glow
+option.FOLIAGE_GLOW.comment=Sunlight that shines through leaves and grass when you look at the sun. Almost free.
 
 option.SHADOWS=Shadows
-option.SHADOWS.comment=Realtime sun & moon shadows. Turning this OFF removes the entire shadow pass = the biggest FPS gain on phones.
-option.shadowMapResolution=Shadow Resolution
+option.SHADOWS.comment=Shadows from the sun and moon. OFF gives the most FPS.
+option.shadowMapResolution=Shadow Quality
 option.shadowDistance=Shadow Distance
-option.shadowDistance.comment=Only chunks inside this distance are drawn into the shadow map (big CPU saving on phones).
-option.SHADOW_FILTER=Shadow Softness
-value.SHADOW_FILTER.1=Fast (1 tap)
-value.SHADOW_FILTER.2=Soft (4 taps)
-option.SHADOW_DISTORT=Shadow Detail Focus
-option.SHADOW_DISTORT.comment=Higher = sharper shadows near you, blurrier far away.
-option.sunPathRotation=Sun Path Angle
-option.sunPathRotation.comment=-30 matches a real sun path at ~30 degrees latitude.
+option.shadowDistance.comment=Lower is faster.
+option.SHADOW_FILTER=Soft Shadows
+value.SHADOW_FILTER.1=Fast
+value.SHADOW_FILTER.2=Soft
+option.SHADOW_DISTORT=Shadow Focus
+option.SHADOW_DISTORT.comment=Higher makes near shadows sharper and far shadows softer.
+option.sunPathRotation=Sun Angle
 
-option.GODRAYS=Sun Shafts
-option.GODRAYS.comment=Light shafts through trees, clouds and terrain. Rendered at quarter resolution.
-option.GODRAYS_SAMPLES=Sun Shaft Quality
-option.GODRAYS_STRENGTH=Sun Shaft Strength
-option.FOG_DENSITY=Atmospheric Haze
+option.GODRAYS=Sun Rays
+option.GODRAYS.comment=Light rays around the sun when it is behind trees or hills. Fast.
+option.GODRAYS_SAMPLES=Sun Ray Quality
+option.GODRAYS_STRENGTH=Sun Ray Strength
+option.VOLUMETRIC_LIGHT=Light Beams
+option.VOLUMETRIC_LIGHT.comment=Real beams of light in the air, made by the shadows of trees and walls. Needs Shadows.
+option.VL_SAMPLES=Light Beam Quality
+option.VL_STRENGTH=Light Beam Strength
+option.FOG_DENSITY=Haze
 option.BORDER_FOG=Border Fog
 option.SUN_SIZE=Sun Size
 option.STAR_BRIGHTNESS=Star Brightness
+option.MOON_BRIGHTNESS=Moon Brightness
 
-option.WAVING_PLANTS=Waving Plants
-option.WAVING_LEAVES=Waving Leaves
+option.WAVING_PLANTS=Moving Plants
+option.WAVING_LEAVES=Moving Leaves
 
-option.WATER_WAVES=Water Waves & Reflections
-option.WATER_WAVES.comment=Per-pixel wave normals. OFF = flat water (cheaper).
+option.WATER_WAVES=Water Waves
+option.WATER_WAVES.comment=Waves and sky reflections. OFF is faster.
 option.WATER_OPACITY=Water Opacity
-option.WAVE_STRENGTH=Wave Strength
+option.WAVE_STRENGTH=Wave Size
 
-option.EXPOSURE=Exposure
-option.SATURATION=Saturation
-option.VIGNETTE=Vignette
-option.VIGNETTE_STRENGTH=Vignette Strength
+option.BLOOM=Glow
+option.BLOOM.comment=Soft glow around bright things. Fast.
+option.BLOOM_STRENGTH=Glow Strength
+option.DOF=Focus Blur
+option.DOF.comment=Things nearer or farther than what you look at become soft. Uses the Glow blur, so it is cheap.
+option.DOF_STRENGTH=Focus Blur Strength
+option.EXPOSURE=Brightness
+option.SATURATION=Color
+option.NIGHT_TINT=Blue Night
+option.NIGHT_TINT.comment=How blue the night looks.
+option.VIGNETTE=Dark Corners
+option.VIGNETTE_STRENGTH=Dark Corner Strength
 
 option.DEBUG_VIEW=Debug View
 value.DEBUG_VIEW.0=Off
-value.DEBUG_VIEW.1=Sun shaft mask
-value.DEBUG_VIEW.2=Lighting only
+value.DEBUG_VIEW.1=Sun rays
+value.DEBUG_VIEW.2=Light only
+value.DEBUG_VIEW.3=Light beams
+value.DEBUG_VIEW.4=Glow

@@ -1,5 +1,6 @@
-// OptiShade — sun/moon textures (gbuffers_skytextured). (c) 2026 Pottsfield Studio. All rights reserved.
+// Harvex — sun/moon textures (gbuffers_skytextured). (c) 2026 Pottsfield Studio. All rights reserved.
 // The sun is drawn procedurally by the sky program; only the moon (with phases) is kept.
+#include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 
 uniform int renderStage;
@@ -25,6 +26,6 @@ void main() {
     if (isSun > 0.5) discard;
     vec4 c = texture2D(gtexture, texcoord) * vColor;
     /* RENDERTARGETS: 0 */
-    gl_FragData[0] = vec4(toLinear(c.rgb) * 0.5, c.a);
+    gl_FragData[0] = vec4(toLinear(c.rgb) * (4.0 * MOON_BRIGHTNESS), c.a); // bright enough to bloom into a halo
 }
 #endif

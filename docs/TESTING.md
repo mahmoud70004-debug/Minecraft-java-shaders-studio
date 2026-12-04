@@ -1,76 +1,59 @@
-# بروتوكول الاختبار على الموبايل
+# Harvex Shaders — Phone Test Protocol
 
-> التطوير بيتم بعيد عن الجهاز، والاختبار على جهازك. عشان كل دورة تطوير تكون مفيدة، محتاجين **نفس المشهد ونفس الإعدادات** في كل مرة.
+> Development happens away from the phone; testing happens on your phone. To make every cycle useful we need
+> **the same scene and the same settings** every time. First do everything in [SETUP.md](SETUP.md).
 
-## 1. التجهيز (مرة واحدة)
+## 1. Fixed test scene
 
-**Mojo Launcher**
-- إصدار **Fabric 1.20.4**.
-- الـ Renderer: جرّب **LTW** الأول (متخصص في الشيدرز). لو ما اشتغلش، جرّب **Zink** (عن طريق إضافة Mali).
-- الذاكرة: حوالي نص رام الجهاز.
-- لو فيه خيار **Resolution scale** في الـ launcher: ابدأ بـ 60%. ده أقوى إعداد بيرفع الفريمات.
-
-**المودات (فولدر mods)**
-- Fabric API (لـ 1.20.4)
-- Sodium **0.5.8**
-- Iris **1.7.2**
-- اختياري لتخفيف الحِمل على المعالج (ضيفهم واحد واحد): FerriteCore و ModernFix و ImmediatelyFast و EntityCulling و Lithium
-
-**إعدادات اللعبة**
-- Render distance: **6** · Simulation distance: **5**
-- Clouds: Fast · Particles: Decreased · Entity shadows: Off
-- Max framerate: Unlimited · VSync: Off
-
-**تثبيت الشيدر:** حط ملف `OptiShade-Pure-v0.1.0-mc1.20.4.zip` جوه فولدر `shaderpacks`، من غير ما تفك الضغط.
-
-## 2. مشهد الاختبار الثابت
-
-1. اعمل عالم جديد: **Seed = `optishade`**، النوع Default، و **Cheats ON**.
-2. نفّذ الأوامر دي:
+1. Create a new world: **Seed = `harvex`**, type Default, **Cheats ON**.
+2. Run:
    ```
    /gamerule doDaylightCycle false
    /weather clear
    /tp @s 0 ~ 0
    ```
-3. لكل حالة، ثبّت الكاميرا ناحية الشمس وخد Screenshot بالـ F3 (عشان يبان رقم الـ FPS):
+3. For each case, face the sun and take a screenshot with F3 open (so FPS is visible):
 
-| # | الأمر | الحالة |
-|---|---|---|
-| A | `/time set 6000` | الضهر |
-| B | `/time set 12000` | الغروب (الأهم لأشعة الشمس والسماء) |
-| C | `/time set 18000` | الليل |
-| D | `/time set 6000` + بص على مية أو بحر | الماء |
-| E | كهف أو تحت شجر كثيف | الظلال والإضاءة الداخلية |
+| # | Command | Case | Compare with |
+|---|---|---|---|
+| A | `/time set 6000` | Noon | — |
+| B | `/time set 12000` | Sunset (most important for rays and sky) | `references/day-bamboo-forest.jpg` |
+| C | `/time set 18000` | Night | `references/night-ruins.jpg` |
+| D | `/time set 6000` + look at water | Water | — |
+| E | `/time set 11500` inside a forest, facing the sun | Leaf glow + light beams | `references/day-cherry-grove.jpg` |
+| F | Room with a glass roof at `/time set 4000` | Dappled light | `references/day-greenhouse.jpg` |
 
-## 3. قياس الأداء
+## 2. Measuring FPS
 
-اقرأ الـ FPS بعد **15 ثانية** من الوقوف في المكان (عشان الرقم يستقر)، في الحالة A:
+Read FPS after standing still for **15 seconds**, in case A:
 
-| الإعداد | FPS |
+| Setting | FPS |
 |---|---|
-| من غير شيدر (Shaders OFF) | |
-| OptiShade — LITE | |
-| OptiShade — BALANCED | |
-| OptiShade — CINEMATIC | |
+| Shaders OFF | |
+| Harvex — Lite | |
+| Harvex — Balanced | |
+| Harvex — Balanced, Light Beams OFF | |
+| Harvex — Cinematic | |
 
-> ⚠️ الموبايل بيسخن وبيبطّأ نفسه (thermal throttling). قيس والجهاز بارد، ومش على الشاحن.
+> Phones slow down when hot. Measure with a cool phone, not on the charger.
 
-## 4. لو الشيدر ما اشتغلش أو ظهرت ألوان غلط
+## 3. If the shader fails or colours look wrong
 
-- ابعت ملف `logs/latest.log` من فولدر `.minecraft` بتاع الـ launcher. أخطاء ترجمة الشيدر بتتسجل فيه.
-- لو بتستخدم MobileGlues، فيه كمان `/sdcard/MG/latest.log`.
-- جرّب **Debug View** من إعدادات الشيدر:
-  - **Sun shaft mask:** يعرض قناع أشعة الشمس بس.
-  - **Lighting only:** يعرض الإضاءة والظلال من غير ألوان الـ textures.
+- Send `logs/latest.log` from the launcher's `.minecraft` folder. Shader compile errors are written there.
+- Use **Debug View** in the shader settings:
+  - **Sun rays** — the sun ray mask only
+  - **Light only** — lighting and shadows without textures
+  - **Light beams** — the volumetric light mask only
+  - **Glow** — the bloom image only
 
-## 5. نموذج التقرير (انسخه وابعته)
+## 4. Report template (copy and send)
 
 ```
-Build: OptiShade Pure v0.1.0
-Renderer: LTW / Zink / MobileGlues
+Build: Harvex Pure v0.2.0
+Renderer: LTW / Zink
 Resolution scale: __%   Render distance: __
-FPS — OFF: __ | LITE: __ | BALANCED: __ | CINEMATIC: __
-اشتغل؟ نعم/لا  — لو لا: (أرفق latest.log)
-مشاكل بصرية: (مع صور A–E)
-ملاحظات على الشكل مقارنة بالمراجع:
+FPS — OFF: __ | Lite: __ | Balanced: __ | Balanced no beams: __ | Cinematic: __
+Works? yes/no  — if no: (attach latest.log)
+Visual problems: (with screenshots A–F)
+Look compared to the references:
 ```

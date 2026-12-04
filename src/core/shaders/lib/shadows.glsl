@@ -1,12 +1,12 @@
 /*
- * OptiShade — shadow mapping (distorted single map + hardware PCF).
+ * Harvex — shadow mapping (distorted single map + hardware PCF).
  * (c) 2026 Pottsfield Studio. All rights reserved.
  *
  * Shadow-space transform + normal-offset bias happen per VERTEX (linear, so it
  * interpolates exactly); only the non-linear distortion + 1 hardware tap run per pixel.
  */
-#ifndef OS_SHADOWS
-#define OS_SHADOWS
+#ifndef HX_SHADOWS
+#define HX_SHADOWS
 
 float shadowDistortFactor(vec2 p) { return length(p) * SHADOW_DISTORT + (1.0 - SHADOW_DISTORT); }
 vec2  distortShadow(vec2 p)       { return p / shadowDistortFactor(p); }

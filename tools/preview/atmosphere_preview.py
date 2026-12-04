@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-OptiShade — offline preview of the analytic atmosphere / lighting model.
+Harvex — offline preview of the analytic atmosphere / lighting model.
 
 This is a 1:1 NumPy port of src/core/shaders/lib/atmosphere.glsl,
 lighting.glsl and tonemap.glsl. It lets us tune colours and exposure
@@ -25,9 +25,9 @@ TAU_O = np.array([0.0200, 0.0560, 0.0020])   # ozone absorption (Chappuis band) 
 TAU_T = TAU_R + TAU_M
 TAU_E = TAU_T + TAU_O                          # extinction along the light path
 SUN_ILLUM = 30.0                              # sun irradiance (arbitrary HDR units)
-MOON_ILLUM = SUN_ILLUM * 0.0045
-MOON_TINT = np.array([0.80, 0.90, 1.15])
-NIGHT_FLOOR = np.array([0.0012, 0.0016, 0.0026])
+MOON_ILLUM = SUN_ILLUM * 0.0100
+MOON_TINT = np.array([0.62, 0.80, 1.30])
+NIGHT_FLOOR = np.array([0.0010, 0.0018, 0.0042])
 MIE_G = 0.80
 SKY_GAIN = 2.0                                # compensates single-scatter energy loss
 MULTI_SCATTER = 0.55

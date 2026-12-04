@@ -1,5 +1,5 @@
 /*
- * OptiShade — forward-lit geometry (terrain / entities / hand / translucents).
+ * Harvex Shaders — forward-lit geometry (terrain / entities / hand / translucents).
  * (c) 2026 Pottsfield Studio. All rights reserved.
  *
  * Variant defines (set by the gbuffers_* wrapper):
@@ -28,6 +28,7 @@ varying vec3 lightAmb;    // ambient sky + torch + min light, AO applied
 varying vec3 lightDirect; // sun/moon radiance * N.L, before shadowing
 varying vec4 fogData;     // rgb: fog radiance, a: fog amount
 varying vec4 misc;        // x: emissive (0 none, 1 masked, 2 full)  y: shadow fade  z: fallback shadow  w: sky light
+varying vec3 lightSSS;    // light transmitted through foliage (backlit glow), before shadowing
 #ifdef RECEIVE_SHADOWS
 varying vec3 shadowClip;
 #endif
@@ -97,11 +98,23 @@ void main() {
     float NdotL = dot(N, lightDir);
     float ndl = foliage > 0.5 ? 0.45 + 0.35 * abs(NdotL) : sat(NdotL);
 
-    vec3 amb = ambient * (skyLM * skyLM) * (0.7 + 0.3 * N.y);
+    float sky2 = skyLM * skyLM;
+    vec3 amb = ambient * sky2 * (0.7 + 0.3 * N.y);
+    amb += direct * (sky2 * 0.10 * (0.6 - 0.4 * N.y));     // warm bounce light from the sunlit ground
     amb += TORCH_COLOR * (TORCH_STRENGTH * torchCurve(lm.x));
     amb += vec3(MIN_LIGHT) + vec3(0.25) * nightVision;
     lightAmb    = amb * ao;
-    lightDirect = direct * (ndl * smoothstep(0.05, 0.35, skyLM));
+    float skyGate = smoothstep(0.05, 0.35, skyLM);
+    lightDirect = direct * (ndl * skyGate);
+
+    // Foliage translucency: sunlight seen THROUGH leaves and grass when looking towards the sun.
+    // Evaluated per vertex (view direction varies slowly across a plant quad).
+    lightSSS = vec3(0.0);
+    if (foliage > 0.5) {
+        float back = sat(dot(normalize(playerPos), lightDir));
+        back *= back; back *= back;                              // ^4 forward lobe
+        lightSSS = direct * ((back * 2.2 + 0.20) * FOLIAGE_GLOW * skyGate);
+    }
 
     tint = vec4(toLinear(col.rgb), col.a);
 
@@ -169,6 +182,8 @@ void main() {
 #endif
 
     vec3 color = albedo.rgb * (lightAmb + lightDirect * shadow);
+    // transmitted light is filtered twice by the leaf -> deeper, more saturated yellow-green
+    color += albedo.rgb * sat(albedo.rgb * 3.5) * lightSSS * shadow;
 
     if (misc.x > 0.5) {
         float m = misc.x > 1.5 ? 1.0 : smoothstep(0.10, 0.45, max(albedo.r, max(albedo.g, albedo.b)));

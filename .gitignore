@@ -9,5 +9,5 @@ __pycache__/
 *.pyc
 tools/preview/*.png
 
-# test builds for the phone are tracked on purpose
-!builds/*.zip
+# test builds for the phone are published on GitHub Pages (docs/download/)
+!docs/download/*.zip

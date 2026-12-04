@@ -1,9 +1,12 @@
-// OptiShade — edition look parameters (overridden by each edition in src/editions/<name>/shaders/lib/edition.glsl)
-#ifndef OS_EDITION
-#define OS_EDITION
+// Harvex Shaders — edition look parameters (overridden by src/editions/<id>/shaders/lib/edition.glsl)
+#ifndef HX_EDITION
+#define HX_EDITION
 
 #define EDITION_CORE
-const float GRADE_CONTRAST = 1.00;
-const vec3  GRADE_TINT     = vec3(1.00, 1.00, 1.00);
+const float GRADE_CONTRAST   = 1.00;
+const float GRADE_SATURATION = 1.00;
+const vec3  GRADE_TINT       = vec3(1.00, 1.00, 1.00);  // white balance applied before the tonemap
+const vec3  SUN_TINT         = vec3(1.00, 1.00, 1.00);  // colour of direct sunlight
+const vec3  NIGHT_COLOR      = vec3(0.55, 0.75, 1.30);  // scotopic (moonlit) colour shift
 
 #endif
