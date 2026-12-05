@@ -20,18 +20,20 @@ const float SUN_ILLUM  = 30.0;
 const float MOON_ILLUM = 30.0 * 0.0100 * MOON_BRIGHTNESS;
 const vec3  MOON_TINT  = vec3(0.62, 0.80, 1.30);
 const vec3  NIGHT_FLOOR = vec3(0.0010, 0.0018, 0.0042);
-const float MIE_G = 0.80;
+const float MIE_G = 0.86;             // v0.6: tighter, warmer aureole (was 0.80)
 const float MULTI_SCATTER = 0.55;
 const float SKY_GAIN = 2.0;
-const float AMBIENT_GAIN = 1.15;
-const float AMBIENT_DESAT = 0.40;
-const float MIE_SKY = 0.55;           // aureole strength in the visible sky (cinematic sun, less white blob)
+const float AMBIENT_GAIN = 1.35;      // keep in sync with hxLumA in shaders.properties
+const float AMBIENT_DESAT = 0.15;     // v0.6: blue sky fill in the shade (warm sun / cool shadow)
+const float MIE_SKY = 0.35;           // aureole strength in the visible sky (cinematic sun, less white blob)
+const float VIEW_AIR = 0.12;          // view-path airmass offset: horizon airmass 8 instead of 38 -> blue, not white
+const float SKY_SATURATION = 1.35;    // deep blue sky and horizon (BSL-like), applied to sky + fog colour
 const float MOON_DIRECT_GAIN = 1.5;   // night contrast: stronger moonlight ...
 const float MOON_AMB_GAIN = 0.7;      // ... and darker moonlit sky fill (keep in sync with hxLumD / hxLumA)
 const vec3  RAY_FRAC = TAU_R / TAU_T;
 const vec3  MIE_FRAC = TAU_M / TAU_T;
 const vec3  MS_TERM  = RAY_FRAC * (MULTI_SCATTER * 0.0795775);
-const vec3  EXT_HORIZON = vec3(0.4710, 0.7047, 0.9327);  // 1 - exp(-TAU_T * airmass(0.08))
+const vec3  EXT_HORIZON = vec3(0.4302, 0.6595, 0.9078);  // 1 - exp(-TAU_T / VIEW_AIR): matches the sky at the horizon
 
 // ---- per-frame values (custom uniforms, see shaders.properties)
 uniform vec3  hxDirect;   // visibility * transmittance of the shadow-casting body (sun or moon), rain applied
@@ -45,6 +47,7 @@ uniform float hxExposure; // eye adaptation (CPU)
 uniform float hxNight;    // 0 day .. 1 deep night (CPU)
 
 float airmass(float mu) { return 1.0 / (max(mu, 0.0) + 0.026); }
+vec3 skySat(vec3 c) { float l = luma(c); return max(vec3(l) + (c - l) * SKY_SATURATION, 0.0); }
 
 float phaseRayleigh(float c) { return 0.0596831 * (1.0 + c * c); }
 float phaseMie(float c) {
@@ -56,7 +59,7 @@ float phaseMie(float c) {
 // Exact per-pixel sky scattering (sky + water reflections only). airL / vis come from uniforms.
 vec3 scatterSky(vec3 d, float c, float airL, float vis) {
     float mu = d.y;
-    vec3 ext = 1.0 - exp(-TAU_T * airmass(mu));
+    vec3 ext = 1.0 - exp(-TAU_T / (max(mu, 0.0) + VIEW_AIR));
     // looking up we see light scattered higher in the atmosphere (shorter light path)
     vec3 tl  = exp(-TAU_E * (airL * (0.55 - 0.35 * sat(mu))));
     vec3 sc  = RAY_FRAC * phaseRayleigh(c) + MIE_FRAC * (phaseMie(c) * MIE_SKY);
@@ -70,18 +73,20 @@ vec3 skyRadiance(vec3 d, vec3 sunDir) {
     if (hxSky.z > 0.0) col += scatterSky(d,  c, hxSky.x, hxSky.z) * SUN_ILLUM;
     if (hxSky.w > 0.0) col += scatterSky(d, -c, hxSky.y, hxSky.w) * (MOON_ILLUM * MOON_TINT);
     col *= 1.0 - smoothstep(0.0, -0.25, d.y) * 0.65;                 // below horizon haze
-    col  = mix(col, vec3(luma(col)) * 0.55, rainStrength * 0.75);     // overcast
+    col  = mix(skySat(col), vec3(luma(col)) * 0.55, rainStrength * 0.75);     // overcast
     return col;
 }
 
 // Cheap per-vertex fog colour: horizon scattering with the real phase functions, no exp().
 vec3 horizonRadiance(vec3 dir, vec3 sunDir) {
     float c = dot(dir, sunDir);
-    vec3 scS = RAY_FRAC * phaseRayleigh(c) + MIE_FRAC * phaseMie(c) + MS_TERM;
-    vec3 scM = RAY_FRAC * phaseRayleigh(c) + MIE_FRAC * phaseMie(-c) + MS_TERM;
-    vec3 col = (hxSkySun * scS * SUN_ILLUM + hxSkyMoon * scM * (MOON_ILLUM * MOON_TINT)) * (EXT_HORIZON * SKY_GAIN)
-             + NIGHT_FLOOR;
-    return mix(col, vec3(luma(col)) * 0.55, rainStrength * 0.75);
+    vec3 ray = RAY_FRAC * phaseRayleigh(c) + MS_TERM;
+    vec3 col = vec3(0.0);
+    // uniform branches: the body below the horizon costs nothing (v0.6, ~half the per-vertex fog cost)
+    if (hxSky.z > 0.0) col += hxSkySun  * (ray + MIE_FRAC * phaseMie( c)) * SUN_ILLUM;
+    if (hxSky.w > 0.0) col += hxSkyMoon * (ray + MIE_FRAC * phaseMie(-c)) * (MOON_ILLUM * MOON_TINT);
+    col = col * (EXT_HORIZON * SKY_GAIN) + NIGHT_FLOOR;
+    return mix(skySat(col), vec3(luma(col)) * 0.55, rainStrength * 0.75);
 }
 
 // Very cheap sky for reflections: per-vertex horizon + zenith colours, mixed per pixel.
@@ -94,7 +99,7 @@ vec3 zenithRadiance(vec3 sunDir) {
     vec3 col = (tlS * hxSky.z * (RAY_FRAC * phaseRayleigh(c) + MS_TERM) * SUN_ILLUM
              +  tlM * hxSky.w * (RAY_FRAC * phaseRayleigh(c) + MS_TERM) * (MOON_ILLUM * MOON_TINT)) * (extZ * SKY_GAIN)
              + NIGHT_FLOOR;
-    return mix(col, vec3(luma(col)) * 0.55, rainStrength * 0.75);
+    return mix(skySat(col), vec3(luma(col)) * 0.55, rainStrength * 0.75);
 }
 
 vec3 ambientSky() {

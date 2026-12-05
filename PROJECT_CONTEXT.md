@@ -42,7 +42,7 @@
 
 How each look is produced cheaply: see `docs/ARCHITECTURE.md` §4.
 
-## 4. Engine summary (v0.5)
+## 4. Engine summary (v0.6)
 
 - **Display-direct forward:** every gbuffers program lights + fogs + tonemaps once and writes 8-bit colour
   (`colortex0` RGBA8). Exposure, white balance, night shift and (1 - fog) are folded into vertex light colours.
@@ -56,7 +56,10 @@ How each look is produced cheaply: see `docs/ARCHITECTURE.md` §4.
   unless `PLANT_SHADOWS`.
 - `composite` (**1/16 px**, `scale.composite=0.25`): god rays (colortex1.r, radial march over the sky mask),
   light beams (colortex1.g, shadow-map march), glow seed (colortex2, 8 taps). No mipmaps.
-- `final`: 9-tap tent over the seed (glow + gentle DOF), god rays, beams, vertex-measured sun glare, vignette, dither.
+- `composite1` (**1/16 px**, v0.6): de-noises rays/beams, blurs the glow seed, writes ONE pre-coloured screen layer
+  (colortex3) + blurred scene for DOF (colortex4).
+- `final`: 2 texture reads (scene + layer), vertex-measured sun glare, vignette, dither.
+- Shadows: `SHADOW_COMPAT` (default) = sampler2D + manual compare, `shadowtex0Nearest`, no hardware compare.
 - Vanilla clouds off (`clouds=off` + discarding `gbuffers_clouds`). Procedural twinkling stars in `sky.glsl`.
 - Three profiles:
 
@@ -99,6 +102,26 @@ git add -A && git commit -m "..." && git push
   compute, SSBO. Validate every profile before publishing.
 
 ## 6. Change log
+
+### v0.6.0 — 2026-12-05 — reliable shadows, blue horizon, BSL-style atmosphere, lighter final pass
+Owner feedback on v0.5.0 (one Balanced screenshot with F3, 14 FPS in that shot): shadows came back in Cinematic,
+but the real bug is that **shadows are sometimes missing right after the pack loads (any profile)** and come back
+after changing settings a few times. FPS about the same, game not smooth. Biggest wish: **atmosphere** — compared
+with BSL / Bliss / Complementary it looks flat; **the horizon is very white**, not cinematic.
+- **Shadows:** new `SHADOW_COMPAT` option (default ON): `shadowHardwareFiltering=false`, `shadowtex0/1Nearest=true`,
+  depth read with `sampler2D` + compare in the shader (`shadowTap()` in lib/shadows.glsl, used by terrain and
+  light beams). Suspected cause: the comparison-sampler state on Mali + LTW (GLES depth textures are not filterable
+  without compare mode). Not confirmed on the device yet.
+- **Performance:** new `composite1` at 1/16 resolution packs rays + beams + glow into one layer; `final` went from
+  ~12 texture reads per pixel to 2. Fog colour per vertex skips the sun/moon half that is below the horizon.
+- **Atmosphere:** sky view airmass capped (`VIEW_AIR` 0.12 → horizon airmass 8 instead of 38) = blue/cyan horizon
+  instead of white; `SKY_SATURATION` 1.35 on sky, fog and water-reflection colours; `EXT_HORIZON` matched to the sky
+  (0.4302, 0.6595, 0.9078); aureole `MIE_SKY` 0.55 → 0.35, `MIE_G` 0.80 → 0.86 (smaller, less white).
+  Shade: `AMBIENT_GAIN` 1.15 → 1.35, `AMBIENT_DESAT` 0.40 → 0.15 (blue shade vs warm sun). hxLumA updated.
+  Grade: saturation 1.06 → 1.12, S-curve 0.30 → 0.25, contrast 1.08 → 1.06 (v0.5 crushed the shade to black-green).
+  God rays warmer at low sun.
+- New `tools/preview/scene_preview.py` (sky + fogged ground + lit/shadowed grass, 4 times of day, 2 view directions).
+- Validation: new `HW_SHADOWS` test (hardware path + 4-tap filter). 12 configs × 40 programs pass.
 
 ### v0.5.0 — 2026-12-05 — real god rays, starry blue nights, clear sky, more contrast
 Owner feedback on v0.4.0: Balanced stable at 19-20 FPS, shadows better, night lighting better.
@@ -191,7 +214,8 @@ Owner feedback on v0.2.0 (screenshots on the G99): lighting good; shadows only s
 
 ## 7. Status and next steps
 
-- v0.4.0 tested (see v0.5.0 notes). **v0.5.0 is not yet tested.** Owner sends short feedback.
+- v0.5.0 tested (see v0.6.0 notes). **v0.6.0 is not yet tested.** Owner sends short feedback.
+- Open question: FPS with shaders OFF on the same spot (tells how much of the frame is Iris + LTW itself).
 - Custom uniforms are confirmed working in-game (v0.3.0 loaded on Iris 1.7.2 + LTW).
 - Do NOT suggest the launcher resolution scale. FPS gains must come from the code.
 - Known risks: LTW has incomplete GL 3.2 on GLES 3.0; Iris entity-model glitches reported on some phones

@@ -7,10 +7,14 @@
  *   colortex1.g  light beams     — shadow-map march through the air (5-8 taps)
  *   colortex2    glow seed       — 8-tap blurred copy of the scene (bloom + depth of field)
  * At 1/16 of the pixels, 20 taps cost about as much as 1.25 full-resolution taps.
+ * composite1 (programs/compose.glsl) then blurs + colours everything into ONE layer for final.
  */
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
+#ifdef VL_ENABLED
+#define SHADOW_TAP
+#endif
 #include "/lib/shadows.glsl"
 
 varying vec2 texcoord;
@@ -37,9 +41,6 @@ uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 #if defined BLOOM || defined DOF
 uniform sampler2D colortex0;
-#endif
-#ifdef VL_ENABLED
-uniform sampler2DShadow shadowtex0;
 #endif
 
 void main() {
@@ -83,7 +84,7 @@ void main() {
         for (int i = 0; i < VL_SAMPLES; i++) {
             float t = (float(i) + jitter) / float(VL_SAMPLES);
             vec3 s = mix(shadowStart, shadowEnd, t * t);
-            lit += shadow2D(shadowtex0, vec3(distortShadow(s.xy), s.z) * 0.5 + 0.5).x * t;
+            lit += shadowTap(vec3(distortShadow(s.xy), s.z) * 0.5 + 0.5) * t;
         }
         vl = lit * (2.0 / float(VL_SAMPLES)) * (1.0 - exp(-len * 0.03));
         if (isEyeInWater == 1) vl *= 0.3;

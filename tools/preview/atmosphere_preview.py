@@ -28,12 +28,16 @@ SUN_ILLUM = 30.0                              # sun irradiance (arbitrary HDR un
 MOON_ILLUM = SUN_ILLUM * 0.0100
 MOON_TINT = np.array([0.62, 0.80, 1.30])
 NIGHT_FLOOR = np.array([0.0010, 0.0018, 0.0042])
-MIE_G = 0.80
+MIE_G = 0.86
 SKY_GAIN = 2.0                                # compensates single-scatter energy loss
 MULTI_SCATTER = 0.55
-AMBIENT_GAIN = 1.25
-AMBIENT_DESAT = 0.40
-MIE_SKY = 0.55
+AMBIENT_GAIN = 1.35
+MOON_DIRECT_GAIN = 1.5
+MOON_AMB_GAIN = 0.7
+AMBIENT_DESAT = 0.15
+MIE_SKY = 0.35
+VIEW_AIR = 0.12
+SKY_SAT = 1.35
 
 
 def sat(x):
@@ -71,7 +75,7 @@ def scatter(d, L, E):
     """d: (...,3) view dirs, L: (3,) light dir, E: scalar illuminance."""
     mu = d[..., 1]
     c = d @ L
-    tau_v = TAU_T * airmass(mu)[..., None]
+    tau_v = TAU_T * (1.0 / (np.maximum(mu, 0.0) + VIEW_AIR))[..., None]
     # light reaching the scattering altitude: looking up we see light scattered higher in the
     # atmosphere (shorter light path) -> keeps the twilight zenith blue instead of brown
     tl = np.exp(-TAU_E * (airmass(np.array(L[1])) * (0.55 - 0.35 * sat(mu)))[..., None])
@@ -90,7 +94,8 @@ def sky(d, sun_dir):
     # below the horizon: fade to a dim haze
     below = smoothstep(0.0, -0.25, d[..., 1])[..., None]
     col = col * (1.0 - below * 0.65)
-    return col
+    l = luma(col)[..., None]
+    return np.maximum(l + (col - l) * SKY_SAT, 0.0)
 
 
 def ambient_irr(L, E):
@@ -103,7 +108,7 @@ def ambient_irr(L, E):
 def ambient_sky(sun_dir):
     a = ambient_irr(sun_dir, SUN_ILLUM)
     a = a + (luma(a) - a) * AMBIENT_DESAT
-    return a + ambient_irr(-sun_dir, MOON_ILLUM) * MOON_TINT + NIGHT_FLOOR
+    return a + ambient_irr(-sun_dir, MOON_ILLUM * MOON_AMB_GAIN) * MOON_TINT + NIGHT_FLOOR
 
 
 def light_colors(sun_dir):
@@ -115,7 +120,7 @@ def light_colors(sun_dir):
         tint = SUN_TINT
     else:
         L = -sun_dir
-        E = MOON_ILLUM
+        E = MOON_ILLUM * MOON_DIRECT_GAIN
         tint = MOON_TINT
     direct = E * light_visibility(np.array(L[1])) * sun_transmittance(np.array(L[1])) * tint / PI
     amb = ambient_sky(sun_dir)
@@ -129,7 +134,7 @@ def luma(c):
 def exposure(direct, amb, eye_sky=1.0):
     lum = luma(direct) * 0.5 + luma(amb)
     lum = lum * eye_sky * eye_sky + 0.0025
-    return np.minimum(0.55 / np.power(lum, 0.62), 4.0)
+    return np.minimum(0.52 / np.power(lum, 0.62), 4.0)
 
 
 # ---- lib/tonemap.glsl ----------------------------------------------------
@@ -143,9 +148,10 @@ ACES_OUT = np.array([[1.60475, -0.53108, -0.07367],
 
 # Harvex Pure edition grade (src/editions/pure/shaders/lib/edition.glsl)
 GRADE_TINT = np.array([1.04, 1.00, 0.95])
-GRADE_SATURATION = 1.06
-GRADE_CONTRAST = 1.03
-GRADE_LIFT = 0.012
+GRADE_SATURATION = 1.12
+GRADE_CONTRAST = 1.06
+GRADE_SCURVE = 0.25
+GRADE_LIFT = 0.005
 SUN_TINT = np.array([1.00, 0.91, 0.76])
 
 
@@ -157,7 +163,8 @@ def tonemap(c):
     c = np.maximum(l + (c - l) * GRADE_SATURATION, 0.0)
     s_ = np.sqrt(c)
     c = s_ + 0.13 * s_ * (1 - s_)
-    c = 0.5 + (c - 0.5) * GRADE_CONTRAST
+    c = c + (c * c * (3 - 2 * c) - c) * GRADE_SCURVE
+    c = 0.45 + (c - 0.45) * GRADE_CONTRAST
     return sat(c * (1 - GRADE_LIFT) + GRADE_LIFT)
 
 

@@ -49,7 +49,7 @@ Read FPS after standing still for **15 seconds**, in case A:
 ## 4. Report template (copy and send)
 
 ```
-Build: Harvex Pure v0.5.0
+Build: Harvex Pure v0.6.0
 Renderer: LTW / Zink
 FPS (short): Balanced __ / Cinematic __
 Shadows visible? yes/no

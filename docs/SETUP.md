@@ -76,5 +76,6 @@ then turn **Light Beams** off.
 | Pack does not load at all (error message) | Send `logs/latest.log` — v0.3 uses custom uniforms; the log shows the exact line |
 | Black / white screen or "shader failed" | Make sure the renderer is **LTW** (not Holy GL4ES). Then try Zink. Send `logs/latest.log` |
 | Game crashes at start | Lower RAM by 512 MB. Remove optional mods |
+| Shadows missing after loading the pack | Keep **Shadows → Safe Shadows** ON (default since v0.6). If it still happens, tell us which renderer you use |
 | Strange entity models | Known Iris issue on some phones. Try the other renderer and report it |
 | Very low FPS after some minutes | Phone is hot (thermal throttling). Test with a cool phone, not on charger |

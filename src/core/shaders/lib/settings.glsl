@@ -12,7 +12,14 @@
 const int shadowMapResolution = 1024; // [512 1024 2048]
 const float shadowDistance = 32.0; // [24.0 32.0 64.0 96.0]
 const float shadowDistanceRenderMul = 1.0; // only chunks inside shadowDistance are drawn into the shadow map
+#define SHADOW_COMPAT              // Safe shadow sampling (fixes shadows missing after loading the pack on some phones)
+#ifdef SHADOW_COMPAT
+const bool shadowHardwareFiltering = false; // plain depth read + compare in the shader: no sampler state to go wrong
+const bool shadowtex0Nearest = true;        // depth textures are only filterable with compare mode on GLES
+const bool shadowtex1Nearest = true;
+#else
 const bool shadowHardwareFiltering = true;  // free 2x2 PCF from the GPU's comparison sampler
+#endif
 const float sunPathRotation = -30.0; // fixed: the CPU sky uniforms in shaders.properties use cos(30 deg)
 #define SHADOW_FILTER 1            // [1 2]
 #define SHADOW_DISTORT 0.85        // [0.75 0.80 0.85 0.90]
@@ -67,6 +74,9 @@ const float sunPathRotation = -30.0; // fixed: the CPU sky uniforms in shaders.p
 // derived
 #if defined VOLUMETRIC_LIGHT && defined SHADOWS
     #define VL_ENABLED
+#endif
+#if defined GODRAYS || defined VL_ENABLED || defined BLOOM || defined DOF
+    #define POST_LAYER     // composite + composite1 run (1/16 resolution) and final reads their layer
 #endif
 
 #endif

@@ -1,7 +1,7 @@
 {
   "id": "pure",
   "name": "Harvex Pure",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "minecraft": "1.20.4",
   "loader": "Iris 1.7.2 + Sodium 0.5.8 (Fabric)",
   "description": "Flagship edition: physically-motivated lighting and atmosphere at mobile-class cost."
